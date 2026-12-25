@@ -1,6 +1,6 @@
 # QuanDepTrai 8.1
 
-[Mở QuanDepTrai trên GitHub Pages](https://hoangquan91029.github.io/QuanDepTrai/)
+[Mở QuanDepTrai trên GitHub Pages](https://hoangquan91029.github.io/Chess_Opening/)
 
 Mở `QuanDepTrai.html` bằng trình duyệt hiện đại. Trong gói mã nguồn, tệp tương ứng là `index.html`. Bản HTML chạy ngoại tuyến, chỉ các trang bài học và video bên ngoài cần Internet. Có thể đặt riêng `index.html` trên máy chủ tĩnh.
 
