@@ -4,8 +4,8 @@
   "description": "QuanDepTrai – Học và luyện khai cuộc",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node verify.cjs && node verify-lessons.cjs && node test-plan.cjs && node verify-transition.cjs && node verify-v5.cjs && node verify-v6.cjs",
-    "test:chrome": "node smoke.cjs && node special.cjs && node academy-test.cjs && node master-test.cjs && node v3-test.cjs && node v4-test.cjs && node v5-test.cjs && node v6-test.cjs && node v7-test.cjs"
+    "test": "node verify.cjs && node verify-lessons.cjs && node test-plan.cjs && node verify-transition.cjs && node verify-v5.cjs && node verify-v6.cjs && node verify-pairs.cjs",
+    "test:chrome": "node smoke.cjs && node special.cjs && node academy-test.cjs && node master-test.cjs && node v3-test.cjs && node v4-test.cjs && node v5-test.cjs && node v6-test.cjs && node v7-test.cjs && node pairs-test.cjs"
   },
   "keywords": [],
   "author": "",

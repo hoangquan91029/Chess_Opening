@@ -1,4 +1,5 @@
-import {stopsFor,nearest,chooseRow,drillFor,frames,fromBoard,trapFrames} from './switch'
+import {available,pairAt,branchStory} from './pairs'
+import {stopsFor,nearest,chooseRow,drillFor,frames,fromBoard,trapFrames,boardIndex} from './switch'
 import trapNext from './trap-next.json'
 import {moveIcon} from './move-icons.cjs'
 import {extraTip} from './ideas'
@@ -187,6 +188,80 @@ function scorePractice(stamp){
  },100)
 }
 // The research board shares the engine but owns a separate timeline, including branches.
+// Compare two legal continuations. The candidate score always uses the side choosing.
+let pairStudy
+function startPair(){
+ const activeLab=!!lab
+ if(activeLab){lab.auto=null;lab.wait=false;clearTimeout(lab.response);updateLab()}
+ const base=activeLab?moves.slice():l.moves.slice()
+ const anchors=activeLab?[{id:boardIndex(game),at:pos}]:l.route.map((id,at)=>({id,at})).filter(r=>available(r.id)).reverse()
+ if(!anchors.length||!available(anchors[0].id))return
+ pairStudy={base,anchors,activeLab}
+ pairQuestion(0)
+}
+function pairQuestion(index){
+ const ps=pairStudy
+ const {id,at}=ps.anchors[index],g=new Chess()
+ for(const san of ps.base.slice(0,at))g.move(san)
+ const item=pairAt(id)
+ const order=Math.random()<.5?[1,0]:[0,1]
+ Object.assign(ps,{id,at,index,g,item,order,chosen:null,view:null,step:0,stories:item.choices.map(([,ms])=>branchStory(g.fen(),ms))})
+ pairView()
+}
+const pairScore=x=>Math.abs(x)>29000?(x<0?'−':'')+'M'+(30000-Math.abs(x)):(x>0?'+':'')+(x/100).toFixed(2).replace('.',',')
+function pairView(){
+ const {id,index,at,anchors,g,item,order,chosen,view,base,step,stories,activeLab}=pairStudy
+ const side=sides[g.turn()],revealed=chosen!=null
+ const heading=at?'Sau '+notation(at-1,base[at-1]):'Thế ban đầu'
+ const frame=revealed&&step?stories[view].frames[step-1]:null
+ const lastMove=frame?frame.m:g.history({verbose:true}).at(-1)
+ const board=frame?new Chess(frame.m.after):g
+ const display='<div class="forkFig"><div class="forkGrid theme'+mem.theme+'" role="img" aria-label="'+E(frame?frame.m.san:heading)+'">'+squaresHTML(board,lastMove,true)+'</div></div>'
+ const tabs=order.map(i=>{
+  const [value,ms]=item.choices[i]
+  const picked=i===view
+  return btn('duopick:'+i,'<b>'+ms[0]+'</b>'+(revealed?'<small>'+pairScore(value)+(i===chosen?' · Bạn chọn':'')+'</small>':''),'switchTab '+(picked?'picked':''))
+ }).join('')
+ const best=item.choices[item.top][1][0]
+ const verdict=item.close?'Hai nước có điểm gần nhau':chosen===item.top?'Bạn chọn đúng nước được ưu tiên':'Máy ưu tiên '+best
+ const next=anchors.length>1?btn('duonext','Thế khác '+icon(ChevronRight,16),'chip'):''
+ const header='<div class="forkHead"><b>'+heading+' · '+side+' đi</b>'+next+'</div>'
+ const lesson=frame?frame.text:'Chạm vào nước đi bên dưới để xem từng lượt.'
+ const summary=item.teaching||stories[view]?.result||lesson
+ const detail=revealed?'<strong>'+verdict+'</strong><p>'+E(summary)+'</p>'+(frame&&lesson!==summary?'<p class="duoNote"><b>'+notation(at+step-1,lastMove.san)+'</b> · '+E(lesson)+'</p>':''):'<strong>Bạn chọn nước nào?</strong><p>Thử tính một nước đáp cho mỗi phương án. Chọn nước bạn muốn đi để so sánh hai nhánh.</p>'
+ let rest=''
+ if(revealed){
+  const seq=item.choices[view][1]
+  const strip=[btn('duostep:0','Đầu',step===0?'at':'')].concat(seq.map((m,k)=>btn('duostep:'+(k+1),notation(at+k,m),step===k+1?'at':''))).join('')
+  rest='<div class="forkNav">'+ib('duostep:'+(step-1),ChevronLeft,'Lùi một lượt','',21,!step)+'<div class="forkStrip">'+strip+'</div>'+ib('duostep:'+(step+1),ChevronRight,'Tiến một lượt','',21,step===seq.length)+'</div>'+
+  '<div class="forkSource">Điểm theo bên '+side+' · Stockfish 17.1 · '+num(item.budget)+' nút mỗi nước ứng viên. '+(item.close?'Chênh dưới 0,70. Không tính sai.':'Chỉ so hai nước này.')+'</div>'+
+  '<div class="forkActions">'+btn('duoreset',icon(RotateCcw,16)+'Thử lại','soft')+btn('duolab',icon(Microscope,17)+'Nghiên cứu','primary','Mở nhánh này ở đúng nước đang xem')+'</div>'
+ }
+ const content='<div class="forkView duoView">'+header+'<div class="forkContent">'+display+'<div class="forkDetail">'+detail+'</div></div><div class="switchTabs">'+tabs+'</div>'+rest+'</div>'
+ if(!dlg.open||!$('.duoView'))modal('Chọn nước',content)
+ else $('.duoView').outerHTML=content
+ const line=$('.duoView .forkStrip')
+ if(line)line.scrollLeft=Math.max(0,line.querySelector('.at').offsetLeft-line.clientWidth*.42)
+}
+function pairHandler(a,b){
+ if(a==='duo'){startPair();return true}
+ if(!a.startsWith('duo')||!pairStudy||!$('.duoView'))return false
+ const ps=pairStudy
+ if(a==='duonext'){pairQuestion((ps.index+1)%ps.anchors.length);return true}
+ if(a==='duoreset'){pairQuestion(ps.index);return true}
+ if(a==='duopick'){
+  if(ps.chosen==null)ps.chosen=+b
+  ps.view=+b;ps.step=1
+ }else if(a==='duostep'&&ps.view!=null)ps.step=Math.max(0,Math.min(+b,ps.item.choices[ps.view][1].length))
+ else if(a==='duolab'&&ps.view!=null){
+  const ms=ps.base.slice(0,ps.at).concat(ps.item.choices[ps.view][1])
+  if(!lab?.study)research(true)
+  changeStudy({ms,at:ps.at+ps.step})
+  return true
+ }else return false
+ pairView();return true
+}
+
 function currentSequence(){
  if(drill)return {ms:moves.slice(0,pos),at:pos}
  return {ms:(lab||l.trap?moves:allMoves(l)).slice(),at:pos}
@@ -401,7 +476,7 @@ function labView(){
  const [total,opts]=observations(game)
  const played=r&&!r.after.end&&opts.length?'<section class="twicBox">'+(fromBoard(game,pos)?btn('labforks',icon(GitFork,15)+'Xem biến','switchBtn'):'')+'<b>Trong '+num(total)+' ván giải tới đây</b><div>'+opts.slice(0,5).map(([m,count],i)=>btn('sampleMove:'+i,E(m)+' <small>'+num(count)+'</small>','chip')).join('')+'</div></section>':''
  const busy=lab.error?'<div class="busy">Stockfish chưa chạy được trên trình duyệt này. '+btn('recalc','Thử lại','soft')+'</div>':'<div class="busy" role="status"><i></i> Stockfish đang tính…</div>'
- const levels='<div class="labModes">'+btn('labauto',icon(Brain,16)+(lab.auto?'Máy cầm '+sides[lab.auto==='w'?'b':'w']:'Máy tự đáp'),'chip '+(lab.auto?'picked':''),'Bạn đi trước, máy đáp bằng nước đề xuất',game.isGameOver()&&!lab.auto)+btn('labdeep',icon(ChartNoAxesColumn,16)+'Tính sâu','chip '+(lab.nodes>64000?'picked':''),'Đổi giữa 64.000 và 400.000 nút mỗi thế')+'</div>'
+ const levels='<div class="labModes">'+btn('labauto',icon(Brain,16)+(lab.auto?'Máy cầm '+sides[lab.auto==='w'?'b':'w']:'Máy tự đáp'),'chip '+(lab.auto?'picked':''),'Bạn đi trước, máy đáp bằng nước đề xuất',game.isGameOver()&&!lab.auto)+btn('labdeep',icon(ChartNoAxesColumn,16)+'Tính sâu','chip '+(lab.nodes>64000?'picked':''),'Đổi giữa 64.000 và 400.000 nút mỗi thế')+(lab.study&&available(boardIndex(game))&&!game.isGameOver()?btn('duo','So hai nước','chip'):'')+'</div>'
  const foot='<div class="labFoot">'+btn('labstep:'+(pos-1),icon(RotateCcw,17)+'Đi lại','soft','Lùi một lượt',!pos)+btn(r?.after.end?'labstep:0':'labhint',r?.after.end?'Về đầu':lab.auto?'Tắt máy đáp':first?'Đi '+first.san+' '+icon(ArrowRight,18):'Chờ gợi ý','primary','',!first&&!r?.after.end&&!lab.auto)+'</div>'
  const restore=lab.compare?btn('labback',icon(ArrowLeft,15)+'Trở lại ván đang xem','backGame'):''
  const hidden=lab.study&&mem.quiet
@@ -940,7 +1015,8 @@ const due=()=>taskList().filter(x=>x.next<=Date.now()).sort((a,b)=>a.next-b.next
 const guided=()=>!drill||!drill.test
 function checkpointButton(){
  const n=checkpoints(l).length
- return n?btn('points',icon(Brain,18)+'Ôn nhanh · '+n+' mốc chính','soft wide pointButton','Tự đi những nước quan trọng cho cả hai bên'):''
+ if(l.trap)return ''
+ return '<div class="studyTests">'+(n?btn('points',icon(Brain,18)+'Ôn nhanh · '+n+' mốc chính','soft pointButton','Tự đi những nước quan trọng cho cả hai bên'):'')+btn('duo',icon(GitFork,17)+'Chọn nước','soft pointButton','So sánh hai nước ở thế chính')+'</div>'
 }
 function syncForkRole(){
  const el=$('.randomfork')
@@ -1265,13 +1341,13 @@ function settings(){
  modal('Cài đặt bàn cờ',`<h3>Màu bàn cờ</h3><div class="choices">${['Xanh lá','Gỗ','Xanh lam'].map((t,j)=>btn('theme:'+j,'<i class="swatch theme'+j+'"></i>'+t,'option '+(mem.theme===j?'picked':''))).join('')}</div>
  <h3>Tốc độ tự phát</h3><div class="choices">${[[2600,'Chậm'],[1700,'Vừa'],[900,'Nhanh']].map(([k,t])=>btn('speed:'+k,t,'option '+(mem.speed===k?'picked':''))).join('')}</div>
  ${[['coords','Hiện tọa độ'],['arrows','Mũi tên minh họa'],['grading','Tự chấm nước đi bằng Stockfish']].map(([k,t])=>btn('toggle:'+k,t+'<span class="toggle '+(mem[k]?'on':'')+'"></span>','pref')).join('')}
- ${btn('close','Xong','primary')}<p class="buildInfo">QuanDepTrai 7.0 · Nghiên cứu bàn cờ</p>`)
+ ${btn('close','Xong','primary')}<p class="buildInfo">QuanDepTrai 7.1 · Nghiên cứu bàn cờ</p>`)
 }
 function help(){
  modal('Hướng dẫn sử dụng',`<article><h3>1. Chọn khai cuộc</h3><p>Mở Lộ trình để chọn trong ${chapters.length} bài có chú giải ở các thời điểm then chốt. Dùng ô tìm kiếm hoặc phím / để tìm tên tiếng Việt, tên quốc tế, mã ECO hoặc dãy nước. Dán PGN hoặc FEN để nhận diện thế cờ. Mở “Các biến” → “Từ thế này” để xem các nước tiếp theo, kể cả qua chuyển vị. Khi chọn nhánh, trang mở thứ tự chuẩn của dòng đó.</p>
  <h3>2. Học trên bàn cờ</h3><p>Bấm Tiếp để vừa đi vừa đọc lời giải. Chọn dòng có biểu tượng danh sách để nhảy đến bất kỳ nước nào. Dùng ← → hoặc nút phát để xem liên tục. Màu bàn thay đổi độc lập với bộ quân gỗ. Home và End đi về đầu hoặc cuối. F đảo bàn cờ. Hai ô vàng là nước vừa đi. Chạm tên ô gạch chân trong lời giảng để đánh dấu trên bàn. Chạm lại để bỏ dấu. Mũi tên từ quân vừa đi dùng màu cam cho tấn công, xanh lá cho bảo vệ và xanh lam cho ô trống mà quân đó khống chế.</p><p>Chọn quân rồi chọn ô đích hoặc kéo thả. Khi đi sang một nhánh có trong thư viện, bài học sẽ chuyển sang nhánh đó. Chọn Đọc thế để so sánh hai bên và tự đi thử. Tới thế chính đưa bạn thẳng đến vị trí đặc trưng. Khi tới cuối bài cơ bản, chọn Sang trung cuộc để học tiếp hoặc mở Luyện tập → Trung cuộc. Trong mục Bẫy có thêm lỗi thực chiến ở các thế đã có dữ liệu.</p>
  <h3>3. Luyện lại và tránh bẫy</h3><p>Muốn tự tìm nước tốt, chọn “Các biến” → “Từ thế này” → “Luyện từ thế này”. Chọn Luyện tập, chọn màu và phạm vi. Biến gốc luyện các nước nhận diện khai cuộc. Khai cuộc học thêm đoạn phát triển. Trung cuộc luyện đoạn nối do máy phân tích. Cả bài ghép cả hai đoạn. Từ đây bắt đầu tại thế đang xem. Ôn nhanh chọn những mốc chính cho cả hai màu. Sau mỗi đáp án đúng, đọc lời giải rồi chọn Mốc tiếp theo. Phần ôn này có lịch riêng. Mục Bẫy khai cuộc → Lỗi thực chiến cho phép lọc theo nước thường mắc và tập cách phòng tránh hoặc khai thác. Bài bẫy cho phép tập từ trước hoặc sau sai lầm. Ký hiệu ? chỉ nước mắc bẫy. Dòng minh họa có thể gồm nhiều sai lầm liên tiếp. Một nước khác đáp án vẫn có thể là nước tốt.</p>
- <h3>Nghiên cứu bàn cờ</h3><p>Chọn Nghiên cứu để mở bàn tự do. Đi quân cho cả hai bên hoặc bật Máy tự đáp. Chọn Từ ván hiện tại để lấy một phần hay toàn bộ danh sách nước đi của bài vừa xem. Trong Danh sách, bạn có thể thêm nước bằng ký hiệu, dán PGN, chấm cả ván hoặc trở về một nhánh trước đó. Ẩn gợi ý giúp tự tìm nước nhưng vẫn chấm nước vừa đi.</p><h3>Nếu đối thủ đổi biến</h3><p>Chọn Đổi biến cạnh nước tiếp theo, hoặc cạnh Đọc thế trên điện thoại. Ở những thế ít gặp, Các chỗ rẽ đưa bạn tới mốc gần trong bài. Chọn một nước trong mẫu TWIC, dùng mũi tên xem tiếp hoặc chọn Tự đáp. Phần trăm thể hiện tần suất trong mẫu ván tới thế đó. Mặc định ưu tiên đánh giá tốt cho bên đi, còn chế độ Phổ biến nhất · TWIC ưu tiên số ván. Tối đa năm nước được hiển thị. Mẫu nhỏ chỉ giúp tham khảo. Stockfish 17.1 tính phần đáp minh họa. Muốn thử mà chưa xem lời giải, chọn Luyện tập → Đối thủ đổi biến. Để thử nước khác ngoài mẫu, vào Phân tích.</p><h3>4. Phân tích nước đi</h3><p>Chạm nhãn cạnh ký hiệu nước để xem lý do, nước thay thế và ba phương án đáp nếu có. Chọn Phân tích để tự đi cả hai bên, kể cả ngoài bài. Nút Máy tự đáp cho bạn cầm bên tới lượt. Dùng nút PGN trên thanh tiêu đề để dán một ván, chấm từng nước, lưu dãy đang xem hoặc mở ván mới. Chọn Bài học để trở lại đúng vị trí cũ. Chế độ kiểm tra ẩn đánh giá.</p>${btn('labhelp','Cách chấm nước','soft wide')}
+ <h3>Nghiên cứu bàn cờ</h3><p>Chọn Nghiên cứu để mở bàn tự do. Đi quân cho cả hai bên hoặc bật Máy tự đáp. Chọn Từ ván hiện tại để lấy một phần hay toàn bộ danh sách nước đi của bài vừa xem. Trong Danh sách, bạn có thể thêm nước bằng ký hiệu, dán PGN, chấm cả ván hoặc trở về một nhánh trước đó. Ẩn gợi ý giúp tự tìm nước nhưng vẫn chấm nước vừa đi.</p><h3>Chọn nước</h3><p>Trong Luyện tập, chọn Chọn nước để so hai cách chơi tại thế chính. Điểm dương ở bài này có lợi cho bên đang lựa chọn. Khi chênh dưới 0,70, trang không tính sai. Bấm Nghiên cứu để đi tiếp ở vị trí bất kỳ. Trên bàn nghiên cứu, điểm luôn theo phía Trắng.</p><h3>Nếu đối thủ đổi biến</h3><p>Chọn Đổi biến cạnh nước tiếp theo, hoặc cạnh Đọc thế trên điện thoại. Ở những thế ít gặp, Các chỗ rẽ đưa bạn tới mốc gần trong bài. Chọn một nước trong mẫu TWIC, dùng mũi tên xem tiếp hoặc chọn Tự đáp. Phần trăm thể hiện tần suất trong mẫu ván tới thế đó. Mặc định ưu tiên đánh giá tốt cho bên đi, còn chế độ Phổ biến nhất · TWIC ưu tiên số ván. Tối đa năm nước được hiển thị. Mẫu nhỏ chỉ giúp tham khảo. Stockfish 17.1 tính phần đáp minh họa. Muốn thử mà chưa xem lời giải, chọn Luyện tập → Đối thủ đổi biến. Để thử nước khác ngoài mẫu, vào Phân tích.</p><h3>4. Phân tích nước đi</h3><p>Chạm nhãn cạnh ký hiệu nước để xem lý do, nước thay thế và ba phương án đáp nếu có. Chọn Phân tích để tự đi cả hai bên, kể cả ngoài bài. Nút Máy tự đáp cho bạn cầm bên tới lượt. Dùng nút PGN trên thanh tiêu đề để dán một ván, chấm từng nước, lưu dãy đang xem hoặc mở ván mới. Chọn Bài học để trở lại đúng vị trí cũ. Chế độ kiểm tra ẩn đánh giá.</p>${btn('labhelp','Cách chấm nước','soft wide')}
  <h3>5. Ôn cách quãng</h3><p>Mở Tiến độ để luyện lại đúng lịch. Tiến độ và dấu trang được lưu trên trình duyệt của máy này.</p></article><div class="choices">${btn('basics','Kiến thức cơ bản','soft')}${btn('info','Dữ liệu và nguồn','soft')}</div>`)
 }
 function basics(){
@@ -1472,6 +1548,7 @@ function info(){
 
 function profile(){modal('Hồ sơ của bạn',`<div class="person"><span class="avatar"></span><div><b>Kỳ thủ</b><small>Lưu trên trình duyệt này</small></div></div>${[['progress',ChartNoAxesColumn,'Tiến độ học tập'],['saved',Bookmark,'Đã lưu ('+mem.book.length+')'],['settings',Settings,'Cài đặt bàn cờ'],['help',CircleHelp,'Hướng dẫn sử dụng'],['info',Info,'Dữ liệu và nguồn']].map(([a,i,t])=>btn(a,icon(i)+t,'route')).join('')}`)}
 function run(a,b,c){
+ if(pairHandler(a,b))return
  if(handleResearch(a,b))return
  if(handleChoices(a,b))return
  if(a==='labhelp'){labGuide();return}
@@ -1596,6 +1673,9 @@ document.addEventListener('click',e=>{
  if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}
 })
 document.addEventListener('keydown',e=>{
+ if(dlg.open&&$('.duoView')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();pairHandler('duostep',pairStudy.step+(e.key==='ArrowLeft'?-1:1));return
+ }
  if(dlg.open&&$('.forkView')&&e.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();const {at,to,j}=turnStudy;openChoices(at,to,j+(e.key==='ArrowLeft'?-1:1),turnStudy.detour);return
  }

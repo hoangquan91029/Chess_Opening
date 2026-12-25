@@ -603,3 +603,16 @@ dialog:has(.forkView) .body{padding-top:2px}
 @media(min-width:1371px){
  .top{gap:clamp(22px,2.2vw,34px)}nav{gap:clamp(19px,1.55vw,25px)}nav button{gap:7px;font-size:16px}.actions{gap:12px}
 }
+.studyTests{display:flex;gap:8px;margin:10px 0 3px}
+.studyTests .pointButton{margin:0;gap:6px;font-size:15px;color:#c7e6a2;flex:1;padding:6px 2px;min-height:40px;border:1px solid #98ce5f40;background:#98ce5f13}
+.studyTests .pointButton:hover{background:#98ce5f24}
+.duoView .switchTabs{margin:14px 0 0}
+.duoView .switchTab{min-height:52px;font-size:19px}
+.duoView .switchTab b{font-weight:950}
+.duoView .forkDetail .duoNote{font-size:14px;color:#cbd1c6;border-top:1px solid #ffffff17;padding-top:8px}
+.duoView .forkHead .chip{color:#bddd96}
+@media(max-width:490px){.duoView .forkFig{width:clamp(154px,27dvh,225px)}.duoView .switchTab{font-size:16px}.duoView .forkSource{font-size:12px}.studyTests .pointButton{font-size:14px}}
+@media(max-width:370px){.studyTests .pointButton svg,.duoView .forkHead .chip svg{display:none}.duoView .forkHead .chip{padding:6px}.duoView .forkHead{font-size:13px}}
+
+.studyTests .pointButton:first-child{flex:1.42}
+@media(max-width:390px){.studyTests .pointButton{font-size:13px}.studyTests .pointButton:first-child svg{display:none}}

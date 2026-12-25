@@ -1,4 +1,4 @@
-# QuanDepTrai 7.0
+# QuanDepTrai 7.1
 
 [Mở QuanDepTrai trên GitHub Pages](https://hoangquan91029.github.io/QuanDepTrai/)
 
@@ -11,6 +11,17 @@ Mở `QuanDepTrai.html` bằng trình duyệt hiện đại. Trong gói mã ngu�
 - **Danh sách → Thêm nước** nối tiếp từ lượt đang chọn bằng ký hiệu như `Nf3 Nc6` hoặc `g1f3 b8c6` sau `1.e4 e5`. Nước không hợp lệ sẽ không thay đổi bàn. Chọn **PGN** để mở một ván khác từ thế xuất phát. Chọn **Danh sách → Chấm cả ván** để xem các nhãn và lọc lỗi.
 - Tự lưu bàn gần nhất và tối đa 12 nhánh gần đây trên trình duyệt. Chọn **Danh sách** để đổi nhánh hoặc sao chép PGN. Khi quay lại trang, bấm **Nghiên cứu** để mở tiếp. Dữ liệu cục bộ của bản tệp và bản GitHub Pages lưu riêng. Dùng PGN để chuyển ván giữa hai bản.
 - Tệp triển khai trên GitHub nằm trong `docs/index.html`. Sau khi chạy `npm run build` trong `src`, sao chép `index.html` vừa tạo vào `docs/` để cập nhật trang. `v7-test.cjs` kiểm tra bàn nghiên cứu, nhập nước, phân nhánh và lưu ván.
+
+## Chọn nước và so sánh kế hoạch
+
+Chọn **Luyện tập → Chọn nước**. Trước khi chạm đáp án, hãy tính cách đối thủ có thể đáp lại từng nước. Dùng **Thế khác** để trở về những điểm quyết định sớm hơn. Sau khi trả lời, chạm qua lại giữa hai nhánh và dùng mũi tên để xem từng nước. **Nghiên cứu** mở đúng vị trí và giữ cả phần còn lại của nhánh để bạn đi tiếp. Trên bàn nghiên cứu, **So hai nước** xuất hiện khi có bài tại thế đang xem.
+
+Ví dụ ở [Khai cuộc Ý](https://www.chess.com/openings/Italian-Game), sau 3.Bc4 Bc5, hãy thử 4.Ng5 và kiểm tra đường chéo của hậu Đen. Quay về sau 3.Bc4, so sánh 3...Nf6 với 3...f6 rồi xem vì sao cách xử lý ô g5 thay đổi. Các phần giải thích soạn riêng cũng tham khảo [Sicilian](https://www.chess.com/openings/Sicilian-Defense), [Caro-Kann](https://www.chess.com/openings/Caro-Kann-Defense), [Nimzo](https://www.chess.com/openings/Nimzo-Indian-Defense) và [Gambit Hậu](https://www.chess.com/openings/Queens-Gambit).
+
+- Có bài tại thế cuối biến gốc của 10.188 dòng. 8 dòng còn lại dùng mốc liền trước có ít nhất hai nước hợp lệ. Các thứ tự dẫn về cùng thế dùng chung bài. Tổng cộng có 9.715 cặp và 159.630 lượt tiếp diễn, mỗi nhánh dài 7–9 lượt hoặc dừng khi chiếu hết.
+- Mỗi cặp gồm một nước do máy đề xuất và một nước để đối chiếu. Nước thứ hai có thể từ kho bẫy, lỗi thực tế, nước thường gặp, đánh giá trước hoặc lựa chọn minh họa theo các dấu hiệu như chiếu, bắt quân, phát triển. Chỉ dùng cặp này để tập so sánh. Không mặc định tất cả là lỗi thường gặp hoặc hai nước mạnh nhất.
+- Stockfish 17.1 đánh giá thế sau mỗi ứng viên với cùng mức 23.000–120.000 nút. Khi cần nối thêm cho đủ 7 lượt, máy tính tiếp ở mức tối đa 24.000 nút mỗi đoạn. Điểm dương ở cửa sổ **Chọn nước** có lợi cho bên chọn. M là số nước tới chiếu hết. Chênh lệch dưới 0,70 được coi là gần nhau theo quy ước của bài tập. **Nghiên cứu** tính lại bằng Stockfish 19 Lite và hiện điểm theo phía Trắng, nên thứ tự và dấu có thể khác.
+- `pairs.json` lưu kết quả, `duo-notes.json` có 39 lời giảng riêng theo đúng thế và hai lựa chọn. Phần còn lại ưu tiên dùng các lời giải sẵn có rồi tạo mô tả từ quân, ô và nước đáp thực tế. `verify-pairs.cjs` kiểm tra từng chuỗi và toàn bộ liên kết với biến gốc. `pairs-test.cjs` thử đổi nhánh và mở bàn nghiên cứu.
 
 ## Thử một nước khác trong bài
 

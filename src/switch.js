@@ -10,9 +10,10 @@ import rare from './rare.json'
 
 const extra=new Map(fresh.nodes.map((fen,j)=>[fen,nodes.length+j]))
 const idOf=fen=>starts.get(fen)??extra.get(fen)
+export const boardIndex=g=>idOf(keyOf(g))
 const stored=new Map()
 export function fromBoard(g,n){
- const id=idOf(keyOf(g))
+ const id=boardIndex(g)
  if(g.isGameOver()||!n)return
  return listAt(id,null,n,true)
 }
