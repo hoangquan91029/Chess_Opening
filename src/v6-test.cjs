@@ -73,7 +73,7 @@ const {chromium}=require('playwright'),{Chess}=require('chess.js'),assert=requir
   await c('forkreplay')
   assert.match(await t('.forkDetail'),/Ng5/)
   await c('close','dialog')
-  await c('progress');await c('review','dialog')
+  await c('train','header');await c('review','dialog')
   assert.match(await t('.training'),/Kiểm tra/)
   assert.equal(await L('.trialGrade').count(),0)
   assert(!/Ng5/.test(await t('.training')))

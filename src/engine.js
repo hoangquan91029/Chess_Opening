@@ -1,11 +1,12 @@
 // Stockfish 19 Lite communicates through UCI on its own thread. No position leaves the device.
 import {Chess} from 'chess.js'
 import {nodes,keyOf,starts} from './academy'
-import fresh from './fresh.json'
+import {fresh,loadFresh} from './resources'
 export const infoURL='https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc'
-export const twicSample=fresh.sample
+export const twicSample=typeof TWIC_SAMPLE==='undefined'?fresh.sample:TWIC_SAMPLE
 let extraNodes
 export function observations(g){
+ if(!fresh)return [0,[]]
  const key=keyOf(g)
  let id=starts.get(key)
  if(id==null){
@@ -34,7 +35,13 @@ function fail(){
 }
 function pump(){
  if(!ready||current||!queue.length)return
- current=queue.shift()
+ while(queue.length){
+  const job=queue.shift()
+  if(job.wanted.some(isCurrent=>isCurrent())){current=job;break}
+  inflight.delete(job.key)
+  job.reject(Error('Thế cờ đã thay đổi.'))
+ }
+ if(!current)return
  const {moves,n}=current
  send('setoption name Clear Hash')
  send('position startpos'+(moves?' moves '+moves:''))
@@ -43,9 +50,13 @@ function pump(){
 }
 function launch(){
  // A local response gives the vendor loader the right MIME type even under file://.
- const src='self.fetch=async()=>new Response(Uint8Array.from(atob("'+SF_BINARY+'"),c=>c.charCodeAt(0)),{headers:{"Content-Type":"application/wasm"}});\n'+SF_LOADER
- objectURL=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
- worker=new Worker(objectURL)
+ if(typeof WEB_ASSETS!=='undefined'&&WEB_ASSETS){
+  worker=new Worker(new URL(WEB_ASSETS.worker,document.baseURI))
+ }else{
+  const src='self.fetch=async()=>new Response(Uint8Array.from(atob("'+SF_BINARY+'"),c=>c.charCodeAt(0)),{headers:{"Content-Type":"application/wasm"}});\n'+SF_LOADER
+  objectURL=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
+  worker=new Worker(objectURL)
+ }
  const owner=worker
  timeout=setTimeout(fail,18000)
  worker.onerror=e=>{if(worker===owner){e.preventDefault();fail()}}
@@ -81,21 +92,21 @@ function launch(){
  }
  send('uci')
 }
-function run(g,n){
+function run(g,n,isCurrent){
  if(g.isGameOver()){
   const mate=g.isCheckmate()
   return Promise.resolve({best:{cp:mate?-100000:0,mate:mate?0:null,depth:0,pv:[]},candidates:[],n:0,end:mate?'mate':'draw'})
  }
  const moves=path(g),key=n+'|'+moves
  if(results.has(key))return Promise.resolve(results.get(key))
- if(inflight.has(key))return inflight.get(key)
- const p=new Promise((resolve,reject)=>{
-  queue.push({resolve,reject,moves,key,n,rows:new Map(),iter:new Map()})
-  try{if(!worker)launch();pump()}catch{fail()}
- })
- inflight.set(key,p)
- p.catch(()=>inflight.delete(key))
- return p
+ const existing=inflight.get(key)
+ if(existing){existing.wanted.push(isCurrent);return existing.promise}
+ const job={moves,key,n,rows:new Map(),iter:new Map(),wanted:[isCurrent]}
+ job.promise=new Promise((resolve,reject)=>{job.resolve=resolve;job.reject=reject})
+ inflight.set(key,job)
+ queue.push(job)
+ try{if(!worker)launch();pump()}catch{fail()}
+ return job.promise
 }
 export const merit=cp=>1/(1+Math.exp(-0.0037*cp))
 const values={p:1,n:3,b:3,r:5,q:9,k:0}
@@ -171,14 +182,16 @@ export const showScore=(node,side)=>{
  const v=score(node)*(side==='w'?1:-1)
  return (v>0?'+':v<0?'−':'')+(Math.abs(v)/100).toFixed(2).replace('.',',')
 }
-export async function assess(ms,n=64000){
+export async function assess(ms,n=64000,isCurrent=()=>true){
+ await loadFresh()
+ if(!isCurrent())throw Error('Thế cờ đã thay đổi.')
  const g=new Chess();let played=null
  for(const san of ms)played=g.move(san)
  const earlier=new Chess()
  if(played)for(const san of ms.slice(0,-1))earlier.move(san)
  const [total,opts]=played?observations(earlier):[0,[]]
  const book=opts.find(([san])=>san===played.san)?.[1]||0
- const [before,after]=await Promise.all([played?run(earlier,n):null,run(g,n)])
+ const [before,after]=await Promise.all([played?run(earlier,n,isCurrent):null,run(g,n,isCurrent)])
  const grade=played?classify(before,after,g,played,book,total):null
  const candidates=after.candidates.map(x=>({...x,line:lineAt(g,x.pv)})).filter(x=>x.line.length)
  return {before,after,grade,played,book,total,alt:before?lineAt(earlier,before.best.pv):[],candidates,ms,n,g}

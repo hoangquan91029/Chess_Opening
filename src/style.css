@@ -616,3 +616,10 @@ dialog:has(.forkView) .body{padding-top:2px}
 
 .studyTests .pointButton:first-child{flex:1.42}
 @media(max-width:390px){.studyTests .pointButton{font-size:13px}.studyTests .pointButton:first-child svg{display:none}}
+dialog::backdrop{background:#10110fcb;backdrop-filter:none}
+.donateContent{display:grid;justify-items:center;text-align:center;gap:14px;padding-bottom:4px}
+.donateContent p{max-width:38ch;color:#dddfd7;font-size:15px}
+ .donateCard{position:relative;overflow:hidden;width:min(100%,288px,43dvh);aspect-ratio:463/500;border-radius:12px;background:#fce8ef}
+.donateCard img{position:absolute;display:block;width:218.8%;max-width:none;height:auto;left:-59.4%;top:-59%}
+.donateContent strong{font-size:15px;letter-spacing:.02em}
+.donateDownload{display:inline-flex;align-items:center;min-height:38px;color:#c3e69c;font-weight:800;text-underline-offset:4px}

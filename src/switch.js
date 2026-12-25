@@ -4,17 +4,21 @@ import {keyOf,starts,nodes} from './academy'
 import {allMoves} from './transition'
 import {effect} from './insight'
 import {extraTip} from './ideas'
-import fresh from './fresh.json'
-import answers from './answers.json'
+import {fresh,answers,forksReady} from './resources'
 import rare from './rare.json'
 
-const extra=new Map(fresh.nodes.map((fen,j)=>[fen,nodes.length+j]))
-const idOf=fen=>starts.get(fen)??extra.get(fen)
+let extra
+function idOf(fen){
+ const known=starts.get(fen)
+ if(known!=null||!fresh)return known
+ extra??=new Map(fresh.nodes.map((key,j)=>[key,nodes.length+j]))
+ return extra.get(fen)
+}
 export const boardIndex=g=>idOf(keyOf(g))
 const stored=new Map()
 export function fromBoard(g,n){
  const id=boardIndex(g)
- if(g.isGameOver()||!n)return
+ if(!forksReady()||g.isGameOver()||!n)return
  return listAt(id,null,n,true)
 }
 function listAt(id,normal,at,lab=false){
@@ -32,7 +36,7 @@ function listAt(id,normal,at,lab=false){
  return {id,at,count,normal,choices,small}
 }
 export function stopsFor(a){
- if(!a||a.trap)return []
+ if(!forksReady()||!a||a.trap)return []
  if(stored.has(a.i))return stored.get(a.i)
  const ms=allMoves(a),rows=[],g=new Chess()
  let id=0

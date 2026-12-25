@@ -1,11 +1,11 @@
 import {Chess} from 'chess.js'
-import bank from './pairs.json'
+import {pairs as bank} from './resources'
 import notes from './duo-notes.json'
 import {pitfalls} from './pitfalls'
 import {extraTip} from './ideas'
 import {effect} from './insight'
 import {sides,pieces} from './lessons'
-export const available=id=>!!bank[id]
+export const available=id=>!!bank?.[id]
 export function pairAt(id){
  const [budget,a,b]=bank[id],top=a[0]>=b[0]?0:1
  const close=Math.abs(a[0]-b[0])<70

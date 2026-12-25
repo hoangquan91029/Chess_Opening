@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const url=process.argv[2]||'../index.html'
   if(!url.startsWith('http'))await page.context().setOffline(true)
   await page.goto(url.startsWith('http')?url:'file://'+path.resolve(url),{timeout:90000})
-  await c('train');await c('duo')
+  await c('train');await c('duo');await L('.duoView').waitFor()
   assert.equal(await L('.duoView .switchTab').count(),2)
   assert.equal(await L('.duoView .switchTab small').count(),0)
   assert.match(await t('.duoView .forkHead'),/Bc5/)
@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   }
   await c('duopick:0');await c('duostep:2');await c('duolab')
   await L('.scoreLine').waitFor();assert.match(await t('.scoreLine'),/d3/)
-  await c('labstep:1');await L('.scoreLine').waitFor();await c('duo')
+  await c('labstep:1');await L('.scoreLine').waitFor();await c('duo');await L('.duoView').waitFor()
   await c('duopick:0')
   assert.match(await t('.duoView'),/Hai nước có điểm gần nhau/)
   await c('duoreset');assert.equal(await L('.duoView .switchTab small').count(),0)

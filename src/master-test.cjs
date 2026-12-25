@@ -58,8 +58,8 @@ const {chromium}=require('playwright'),{Chess}=require('chess.js'),path=require(
   await click('guide');await click(a,'dialog');await click('repair:'+j)
   let gy=pre(line(ch.anchor),j);for(const [i,s] of example[2].entries()){const m=gy.move(s);if(i%2===0){await mv(m);if(i+1<example[2].length)await p.waitForTimeout(680)}}
   assert.match(await t('.training'),/Chính xác/)
-  await click('progress');assert.equal(await L('dialog [data-a^="repeat:"]').count(),6)
-  await close();await click('stop');await open(2446)
+  assert.equal(await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('Quandeptrai.1')).log).length),6)
+  await click('stop');await open(2446)
   await click('near');const task=await L('[data-a^="respond:"]').first().getAttribute('data-a'),r=+task.split(':')[1]
   await click(task);await mv(pre(line(2446),r).move(line(2446)[r]));assert.match(await t('.training'),/Chính xác/);await click('stop')
   await go(15);await click('guide')

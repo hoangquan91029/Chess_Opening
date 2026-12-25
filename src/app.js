@@ -1,3 +1,4 @@
+import {forksReady,loadForks,loadPairs,pairs} from './resources'
 import {available,pairAt,branchStory} from './pairs'
 import {stopsFor,nearest,chooseRow,drillFor,frames,fromBoard,trapFrames,boardIndex} from './switch'
 import trapNext from './trap-next.json'
@@ -19,7 +20,7 @@ import {source,carved,grain,woodURL} from './wood'
 import {landscape} from './art'
 import {norm,vietnam,lines,families,sorted,explain,plan,sides,pieces} from './lessons'
 import {traps,cont,legacy} from './practice.json'
-import {Microscope,Plus,Copy,EyeOff,UserRound,BookOpen,Swords,Target,ChartNoAxesColumn,Search,Bookmark,ChevronRight,ChevronDown,ChevronLeft,ChevronsLeft,ChevronsRight,Play,Pause,Settings,Maximize,Minimize,ArrowDownUp,CircleHelp,Lightbulb,GitFork,GraduationCap,Grid2X2,X,Check,RotateCcw,Shuffle,ArrowRight,Eye,Flame,Star,Clock3,Brain,Shield,ArrowLeft,BookOpenCheck,Info,TriangleAlert,List,CheckCheck,MoveRight,PanelTopOpen,History,Route,ShieldCheck} from 'lucide'
+import {Heart,Microscope,Plus,Copy,EyeOff,UserRound,BookOpen,Swords,Target,ChartNoAxesColumn,Search,Bookmark,ChevronRight,ChevronDown,ChevronLeft,ChevronsLeft,ChevronsRight,Play,Pause,Settings,Maximize,Minimize,ArrowDownUp,CircleHelp,Lightbulb,GitFork,GraduationCap,Grid2X2,X,Check,RotateCcw,Shuffle,ArrowRight,Eye,Flame,Star,Clock3,Brain,Shield,ArrowLeft,BookOpenCheck,Info,TriangleAlert,List,CheckCheck,MoveRight,PanelTopOpen,History,Route,ShieldCheck} from 'lucide'
 const $=s=>document.querySelector(s)
 const icon=(i,size=20)=>`<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.map(([tag,a])=>'<'+tag+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')}</svg>`
 const E=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -70,8 +71,12 @@ const trapsFor=f=>puzzles.filter(p=>p.family===f||f===queen&&isQueen(p)||f==='Sc
 const trapList=()=>trapsFor(l.family).sort(compare('best'))
 const inBook=id=>mem.book.includes(String(id))
 function bookmark(id,cls=''){return ib('mark:'+id,Bookmark,inBook(id)?'Bỏ lưu':'Lưu bài',cls+(inBook(id)?' marked':''))}
+let previousHeader=''
 function header(){
- $('header').innerHTML=`<div class="top">${btn('library','<span class="avatar"></span><span>Quan<b>DepTrai</b></span>','brand','QuanDepTrai · Thư viện')}<nav>${[['library',BookOpen,'Khai cuộc'],['traps',Swords,'Bẫy khai cuộc'],['train',Target,'Luyện tập'],['research',Microscope,'Nghiên cứu'],['progress',ChartNoAxesColumn,'Tiến độ']].map(([a,i,t],j)=>btn(a,icon(i)+'<span>'+t+'</span>',j===(lab?.study?3:drill?2:l.trap?1:0)?'active':'',a==='research'?'Nghiên cứu bàn cờ':'')).join('')}</nav><div class="actions">${btn('search',icon(Search,18)+'<span>Tìm khai cuộc...</span><kbd>/</kbd>','search','Tìm khai cuộc')}${ib('saved',Bookmark,'Đã lưu','saved')}${btn('profile','<span class="miniuser">'+icon(UserRound,20)+'</span>'+icon(ChevronDown,16),'profile','Hồ sơ và cài đặt')}</div></div>`
+ const active=lab?.study?3:drill?2:l.trap?1:0
+ if(active===previousHeader)return
+ previousHeader=active
+ $('header').innerHTML=`<div class="top">${btn('library','<span class="avatar"></span><span>Quan<b>DepTrai</b></span>','brand','QuanDepTrai · Thư viện')}<nav>${[['library',BookOpen,'Khai cuộc'],['traps',Swords,'Bẫy khai cuộc'],['train',Target,'Luyện tập'],['research',Microscope,'Nghiên cứu'],['donate',Heart,'Donate']].map(([a,i,t],j)=>btn(a,icon(i)+'<span>'+t+'</span>',j===active?'active':'',a==='research'?'Nghiên cứu bàn cờ':'')).join('')}</nav><div class="actions">${btn('search',icon(Search,18)+'<span>Tìm khai cuộc...</span><kbd>/</kbd>','search','Tìm khai cuộc')}${ib('saved',Bookmark,'Đã lưu','saved')}${btn('profile','<span class="miniuser">'+icon(UserRound,20)+'</span>'+icon(ChevronDown,16),'profile','Hồ sơ và cài đặt')}</div></div>`
 }
 function crumbs(){
  if(lab?.study){
@@ -151,7 +156,7 @@ function queueReview(){
  jobTimer=setTimeout(async()=>{
   if(stamp!==serial)return
   try{
-   const r=await assess(current,n)
+   const r=await assess(current,n,()=>stamp===serial)
    if(stamp!==serial||drill)return
    judged=r
    if(lab){
@@ -182,7 +187,7 @@ function scorePractice(stamp){
  if(sample.result)return show(sample.result)
  jobTimer=setTimeout(async()=>{
   try{
-   const result=await assess(sample.ms)
+   const result=await assess(sample.ms,64000,()=>stamp===serial)
    if(stamp===serial&&sample===trial){sample.result=result;show(result)}
   }catch{}
  },100)
@@ -190,12 +195,23 @@ function scorePractice(stamp){
 // The research board shares the engine but owns a separate timeline, including branches.
 // Compare two legal continuations. The candidate score always uses the side choosing.
 let pairStudy
+function whenLoaded(load, action){
+ const boardAt=game, currentDialog=dlg.firstElementChild, wasOpen=dlg.open
+ toast('Đang tải dữ liệu…')
+ load().then(()=>{
+  if(game===boardAt&&dlg.firstElementChild===currentDialog&&dlg.open===wasOpen){
+   $('#toast').className=''
+   action()
+  }
+ }).catch(()=>toast('Chưa tải được dữ liệu. Hãy thử lại.'))
+}
 function startPair(){
+ if(!pairs){whenLoaded(loadPairs,startPair);return}
  const activeLab=!!lab
  if(activeLab){lab.auto=null;lab.wait=false;clearTimeout(lab.response);updateLab()}
  const base=activeLab?moves.slice():l.moves.slice()
  const anchors=activeLab?[{id:boardIndex(game),at:pos}]:l.route.map((id,at)=>({id,at})).filter(r=>available(r.id)).reverse()
- if(!anchors.length||!available(anchors[0].id))return
+ if(!anchors.length||!available(anchors[0].id)){toast('Thế này chưa có bài so hai nước.');return}
  pairStudy={base,anchors,activeLab}
  pairQuestion(0)
 }
@@ -474,9 +490,9 @@ function labView(){
  const note=r?'<div class="reviewNote"><p>'+E(describe(r))+(extraTip(r.played)?' '+citation('Bài liên quan','https://www.chess.com/'+extraTip(r.played)[1]):'')+'</p>'+trapContext(r)+(tryAgain?btn('replaceMove',icon(RotateCcw,15)+'Thử '+r.alt[0].san+' thay cho '+last.san,'tryInstead'):'')+'</div>':''
  const best=r?.candidates.length?'<section class="recommend"><div class="recTitle"><b>'+sides[side]+' đi tiếp</b><small>Độ sâu '+r.after.best.depth+'</small></div><div class="engineOptions">'+r.candidates.map(({line,...x},i)=>btn('pickline:'+i,'<b>'+E(line[0].san)+'</b><small>'+showScore(x,side)+'</small>','optLine '+(i===lab.pick?'chosen':''))).join('')+'</div><p>'+E(responseText(r,lab.pick))+'</p><div class="previewLine">'+chosen.line.slice(0,8).map((m,i)=>btn('lineTo:'+i,notation(pos+i,m.san),'pvStep','Đi đến '+notation(pos+i,m.san))).join('')+'</div></section>':''
  const [total,opts]=observations(game)
- const played=r&&!r.after.end&&opts.length?'<section class="twicBox">'+(fromBoard(game,pos)?btn('labforks',icon(GitFork,15)+'Xem biến','switchBtn'):'')+'<b>Trong '+num(total)+' ván giải tới đây</b><div>'+opts.slice(0,5).map(([m,count],i)=>btn('sampleMove:'+i,E(m)+' <small>'+num(count)+'</small>','chip')).join('')+'</div></section>':''
+ const played=r&&!r.after.end&&opts.length?'<section class="twicBox">'+((!forksReady()||fromBoard(game,pos))?btn('labforks',icon(GitFork,15)+'Xem biến','switchBtn'):'')+'<b>Trong '+num(total)+' ván giải tới đây</b><div>'+opts.slice(0,5).map(([m,count],i)=>btn('sampleMove:'+i,E(m)+' <small>'+num(count)+'</small>','chip')).join('')+'</div></section>':''
  const busy=lab.error?'<div class="busy">Stockfish chưa chạy được trên trình duyệt này. '+btn('recalc','Thử lại','soft')+'</div>':'<div class="busy" role="status"><i></i> Stockfish đang tính…</div>'
- const levels='<div class="labModes">'+btn('labauto',icon(Brain,16)+(lab.auto?'Máy cầm '+sides[lab.auto==='w'?'b':'w']:'Máy tự đáp'),'chip '+(lab.auto?'picked':''),'Bạn đi trước, máy đáp bằng nước đề xuất',game.isGameOver()&&!lab.auto)+btn('labdeep',icon(ChartNoAxesColumn,16)+'Tính sâu','chip '+(lab.nodes>64000?'picked':''),'Đổi giữa 64.000 và 400.000 nút mỗi thế')+(lab.study&&available(boardIndex(game))&&!game.isGameOver()?btn('duo','So hai nước','chip'):'')+'</div>'
+ const levels='<div class="labModes">'+btn('labauto',icon(Brain,16)+(lab.auto?'Máy cầm '+sides[lab.auto==='w'?'b':'w']:'Máy tự đáp'),'chip '+(lab.auto?'picked':''),'Bạn đi trước, máy đáp bằng nước đề xuất',game.isGameOver()&&!lab.auto)+btn('labdeep',icon(ChartNoAxesColumn,16)+'Tính sâu','chip '+(lab.nodes>64000?'picked':''),'Đổi giữa 64.000 và 400.000 nút mỗi thế')+(lab.study&&(!pairs&&position(game)!=null||available(boardIndex(game)))&&!game.isGameOver()?btn('duo','So hai nước','chip'):'')+'</div>'
  const foot='<div class="labFoot">'+btn('labstep:'+(pos-1),icon(RotateCcw,17)+'Đi lại','soft','Lùi một lượt',!pos)+btn(r?.after.end?'labstep:0':'labhint',r?.after.end?'Về đầu':lab.auto?'Tắt máy đáp':first?'Đi '+first.san+' '+icon(ArrowRight,18):'Chờ gợi ý','primary','',!first&&!r?.after.end&&!lab.auto)+'</div>'
  const restore=lab.compare?btn('labback',icon(ArrowLeft,15)+'Trở lại ván đang xem','backGame'):''
  const hidden=lab.study&&mem.quiet
@@ -514,7 +530,7 @@ async function importGame(all){
   if(!active())return
   status.textContent='Đang chấm lượt '+(j+1)+' / '+ms.length+' · Đóng để dừng'
   let r
-  try{r=await assess(ms.slice(0,j+1),64000)}catch{if(active()){status.textContent='Máy tạm ngừng. Chọn Chấm từng nước để thử lại.';box.disabled=false}return}
+  try{r=await assess(ms.slice(0,j+1),64000,active)}catch{if(active()){status.textContent='Máy tạm ngừng. Chọn Chấm từng nước để thử lại.';box.disabled=false}return}
   if(!active())return
   if(!r.grade)continue
   const rank=r.grade.rank;count[rank]=(count[rank]||0)+1
@@ -631,24 +647,42 @@ function visualize(){
  return html
 }
 function expected(){const target=moves[pos]||(!drill&&!l.trap&&pos===baseSize(l)?addition(l)[0]:null);return target?game.moves({verbose:true}).find(a=>a.san===target):null}
-function squaresHTML(game,last,preview=false){
- let out=''
+function squaresHTML(game,last,preview=false,split=false){
+ const squares=[]
  const tag=preview?'span':'button'
  for(let i=0;i<64;i++){
  let x=i%8,y=i>>3,file='abcdefgh'[flip?7-x:x],rank=flip?y+1:8-y,s=file+rank,p=game.get(s),mark=(last&&(s===last.from||s===last.to))?' moved':''
  if(p?.type==='k'&&p.color===game.turn()&&game.isCheck())mark+=' check'
  if(!preview&&s===selection)mark+=' picked'
  if(!preview&&targets.includes(s))mark+=p?' capture':' dot'
- out+=`<${tag} ${mem.theme===1?grain(x,y):''} class="sq ${(x+y)%2?'dark':'light'}${mark}" ${preview?"data-preview":"data-s"}="${s}" aria-label="${s} ${p?pieces[p.type]+' '+sides[p.color]:''}">${mem.coords?(!x?'<em>'+rank+'</em>':'')+(y===7?'<u>'+file+'</u>':''):''}${p?carved(p.color+p.type.toUpperCase()):''}</${tag}>`
+ squares.push(`<${tag} ${mem.theme===1?grain(x,y):''} class="sq ${(x+y)%2?'dark':'light'}${mark}" ${preview?"data-preview":"data-s"}="${s}" aria-label="${s} ${p?pieces[p.type]+' '+sides[p.color]:''}">${mem.coords?(!x?'<em>'+rank+'</em>':'')+(y===7?'<u>'+file+'</u>':''):''}${p?carved(p.color+p.type.toUpperCase()):''}</${tag}>`)
  }
- return out
+ return split?squares:squares.join('')
 }
+let previousSquares=[],boardLayout,previousOverlay=''
 function draw(){
- board.className='theme'+mem.theme
- let out=squaresHTML(game,last)
- if(hint&&expected())out+=arrow(expected().from,expected().to)
- else out+=visualize()
- board.innerHTML=out;gradeMark()
+ const layout=[mem.theme,mem.coords,flip].join('/')
+ const squares=squaresHTML(game,last,false,true)
+ if(layout!==boardLayout){
+  board.className='theme'+mem.theme
+  board.innerHTML=squares.join('')
+  boardLayout=layout
+  previousOverlay=''
+ }else{
+  const children=board.children
+  squares.forEach((markup,index)=>{
+   if(markup!==previousSquares[index])children[index].outerHTML=markup
+  })
+ }
+ previousSquares=squares
+ const suggested=hint&&expected()
+ const overlay=suggested?arrow(suggested.from,suggested.to):visualize()
+ if(overlay!==previousOverlay){
+  board.querySelectorAll(':scope > svg').forEach(el=>el.remove())
+  if(overlay)board.insertAdjacentHTML('beforeend',overlay)
+  previousOverlay=overlay
+ }
+ gradeMark()
  if(anim&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
  let [x,y]=point(anim.from),[u,v]=point(anim.to)
  board.querySelector('[data-s="'+anim.to+'"] .piece')?.animate([{transform:'translate('+(x-u)*100+'%,'+(y-v)*100+'%)'},{transform:'translate(0,0)'}],{duration:155,easing:'ease-out'})
@@ -725,14 +759,14 @@ compactLesson.addEventListener('change',()=>{
 function switchButton(){
  if(l.trap)return ''
  const r=nearest(l,pos)
- if(!r)return ''
- const here=r.at===pos
+ if(!r&&forksReady())return ''
+ const here=!r||r.at===pos
  return btn('forks',icon(GitFork,15)+(here?'Đổi biến':'Các chỗ rẽ'),'switchBtn',here?'Nếu '+sides[game.turn()]+' đi khác thì sao?':'Xem các lựa chọn thường gặp trong bài')
 }
 function openChoices(at=nearest(l,pos)?.at,to,step=0,detour=null){
  if(drill||!lab&&l.trap)return
  const row=lab?fromBoard(game,pos):chooseRow(l,at,to)?.row
- if(!row)return
+ if(!row){toast('Thế này chưa có nhánh luyện thêm.');return}
  const options=row.choices.slice()
  if(preferences().sort!=='popular')options.sort((a,b)=>a.score-b.score||b.n-a.n)
  const selected=options.find(x=>x.to===to)||options.find(x=>x.san!==row.normal)
@@ -769,6 +803,10 @@ function openChoices(at=nearest(l,pos)?.at,to,step=0,detour=null){
  strip.scrollLeft=Math.max(0,now.offsetLeft-strip.clientWidth/2+now.offsetWidth/2)
 }
 function handleChoices(a,b){
+ if(!forksReady()&&['labforks','forks','randomfork','forkreplay'].includes(a)){
+  whenLoaded(loadForks,()=>handleChoices(a,b))
+  return true
+ }
  if(a==='labforks'&&lab){lab.auto=null;lab.wait=false;clearTimeout(lab.response);updateLab();openChoices(pos);return true}
  if(a==='forks'){openChoices();return true}
  if(a==='forkreplay'&&drill){
@@ -1022,7 +1060,7 @@ function syncForkRole(){
  const el=$('.randomfork')
  if(!el)return
  const side=$('#roles .picked')?.dataset.a.split(':')[1]
- const ok=stopsFor(l).some(r=>side==='both'||(r.at%2?'w':'b')===side)
+ const ok=!forksReady()||stopsFor(l).some(r=>side==='both'||(r.at%2?'w':'b')===side)
  el.disabled=!ok
  el.innerHTML=icon(Shuffle,16)+(ok?'Đối thủ đổi biến · '+(side==='both'?'Màu ngẫu nhiên':'Cầm '+sides[side]):'Chọn màu khác để luyện đổi biến')
 }
@@ -1035,7 +1073,7 @@ function trainSetup(){
   ${l.trap?'<div id="defensechoice" '+(defending?'':'hidden')+'><label><input id="deepavoid" type="checkbox"> Luyện tiếp 6 lượt sau khi tránh bẫy</label><label><input id="longavoid" type="checkbox"> Luyện trọn 17 lượt, gồm 10 lượt nâng cao</label></div>':cont[l.i].length||addition(l).length?'<h3>Phạm vi luyện</h3><div id="scope" class="choices">'+btn('scope:base','Biến gốc · '+l.moves.length,'option '+(pos>l.moves.length?'':'picked'))+btn('scope:long','Khai cuộc · '+extendedMoves(l).length,'option '+(pos>l.moves.length&&!deep?'picked':''))+(addition(l).length?btn('scope:middle','Trung cuộc · '+addition(l).length,'option '+(deep?'picked':''))+btn('scope:whole','Cả bài · '+allMoves(l).length,'option'):'')+(pos>0&&pos<size&&pos!==baseSize(l)?btn('scope:spot','Từ đây · '+(size-pos)+' lượt','option'):'')+'</div>':''}
  <div class="choices modes">${btn('mode:guided',icon(Lightbulb)+'<div><b>Có hướng dẫn</b><small>Cho phép gợi ý và thử lại</small></div>','option picked')}${btn('mode:test',icon(Brain)+'<div><b>Kiểm tra trí nhớ</b><small>Tự đi mà không xem gợi ý</small></div>','option')}</div>
  ${btn('start',icon(Play,18)+'Bắt đầu luyện','primary')}
- ${!l.trap&&stopsFor(l).length?btn('randomfork',icon(Shuffle,16)+'Đối thủ đổi biến · Tự tìm cách đáp','soft wide randomfork'):''}
+ ${!l.trap&&(!forksReady()||stopsFor(l).length)?btn('randomfork',icon(Shuffle,16)+'Đối thủ đổi biến · Tự tìm cách đáp','soft wide randomfork'):''}
  <p class="muted">${l.trap?'Khai thác từ ngay sau sai lầm hoặc tìm nước phòng tránh. Cả chuỗi cho bạn luyện lại từ đầu, kể cả nước sai trong ví dụ.':'Mỗi lượt là một nước của một bên. Máy đi thay đối phương khi bạn chọn một màu.'}</p>
  <div class="choices">${btn('random',icon(Shuffle,17)+'Biến bất kỳ','soft')}${btn('review',icon(Clock3,17)+'Ôn tập ('+due().length+')','soft','',!due().length)}</div>
  ${(trapList().some(a=>allowed(a,preferences().level))?btn('blind',icon(Swords,18)+'Đố nhanh · '+E(l.title),'soft wide','Luyện một bẫy ngẫu nhiên của khai cuộc này'):btn('traps',icon(Swords,18)+'Khám phá kho bẫy','soft wide'))}`)
@@ -1050,6 +1088,10 @@ function restoreBranch(){
  flip=origin?.flip||false;draw()
 }
 function start(kind,test=false){
+ if(kind.startsWith('fork_')&&!forksReady()){
+  whenLoaded(loadForks,()=>start(kind,test))
+  return
+ }
  const origin=drill?.origin||{pos,flip}
  close();cancel();document.body.classList.remove('zoom')
  let side=kind,at=0
@@ -1329,19 +1371,14 @@ function library(mode='library',family=''){
  update();if(mode==='search')$('#q').focus()
 }
 
-function progress(){
- let all=taskList(),count=all.filter(t=>t.level>=3).length
- modal('Tiến độ học tập',`<div class="stats">${[[all.length,'Bài đã luyện'],[due().length,'Cần ôn'],[count,'Nhớ vững']].map(([n,t])=>'<div><b>'+n+'</b>'+t+'</div>').join('')}</div>
- ${btn('review',icon(History)+'Ôn bài đến hạn','primary','',!due().length)}
- <p class="muted">Mỗi vai luyện được tính riêng. Đi đúng không cần gợi ý để ôn sau 1, 3, 7, 14, 30 rồi 60 ngày. Ba lần đạt đúng lịch được tính là nhớ vững. Bài sai hoặc có gợi ý cần ôn ngay.</p>
- <h3>Lộ trình đề xuất</h3>${[['Nắm nguyên tắc','Học cách chiếm trung tâm, phát triển quân và nhập thành.','basics'],['Học một biến','Chọn bài theo trình độ và tiếp tục từ mốc đã xem.','courses'],['Luyện hai màu','Chơi lần lượt Trắng và Đen, rồi kiểm tra trí nhớ.','train'],['Nhận diện bẫy','Tập khai thác sai lầm và tự bảo vệ.','traps']].map(([t,d,a],j)=>btn(a,'<span>'+(j+1)+'</span><div><b>'+t+'</b><small>'+d+'</small></div>'+icon(ChevronRight,17),'route')).join('')}
- ${all.length?'<h3>Đã luyện gần đây</h3>'+all.map(t=>btn('repeat:'+t.id+':'+t.kind,'<div><b>'+E(byId(t.id).sub)+' · '+label(t.kind)+'</b><small>'+E(byId(t.id).title)+' · '+(t.next<=Date.now()?'Cần ôn':'Ôn '+new Date(t.next).toLocaleDateString('vi-VN'))+'</small></div>'+icon(RotateCcw,18),'route')).join(''):''}`)
+function donate(){
+ modal('Ủng hộ QuanDepTrai', '<div class="donateContent"><p>Nếu QuanDepTrai giúp bạn học cờ, bạn có thể ủng hộ để mình tiếp tục phát triển trang.</p><div class="donateCard"><img src="'+DONATE_IMAGE+'" width="1013" height="1107" alt="Mã QR MoMo nhận ủng hộ của KIEU HOANG QUAN"></div><strong>MoMo · KIEU HOANG QUAN</strong><p>Quét bằng MoMo hoặc ứng dụng ngân hàng hỗ trợ VietQR.</p><a class="donateDownload" href="'+DONATE_IMAGE+'" download="QuanDepTrai-MoMo.png">Lưu ảnh QR</a></div>')
 }
 function settings(){
  modal('Cài đặt bàn cờ',`<h3>Màu bàn cờ</h3><div class="choices">${['Xanh lá','Gỗ','Xanh lam'].map((t,j)=>btn('theme:'+j,'<i class="swatch theme'+j+'"></i>'+t,'option '+(mem.theme===j?'picked':''))).join('')}</div>
  <h3>Tốc độ tự phát</h3><div class="choices">${[[2600,'Chậm'],[1700,'Vừa'],[900,'Nhanh']].map(([k,t])=>btn('speed:'+k,t,'option '+(mem.speed===k?'picked':''))).join('')}</div>
  ${[['coords','Hiện tọa độ'],['arrows','Mũi tên minh họa'],['grading','Tự chấm nước đi bằng Stockfish']].map(([k,t])=>btn('toggle:'+k,t+'<span class="toggle '+(mem[k]?'on':'')+'"></span>','pref')).join('')}
- ${btn('close','Xong','primary')}<p class="buildInfo">QuanDepTrai 7.1 · Nghiên cứu bàn cờ</p>`)
+ ${btn('close','Xong','primary')}<p class="buildInfo">QuanDepTrai 7.2</p>`)
 }
 function help(){
  modal('Hướng dẫn sử dụng',`<article><h3>1. Chọn khai cuộc</h3><p>Mở Lộ trình để chọn trong ${chapters.length} bài có chú giải ở các thời điểm then chốt. Dùng ô tìm kiếm hoặc phím / để tìm tên tiếng Việt, tên quốc tế, mã ECO hoặc dãy nước. Dán PGN hoặc FEN để nhận diện thế cờ. Mở “Các biến” → “Từ thế này” để xem các nước tiếp theo, kể cả qua chuyển vị. Khi chọn nhánh, trang mở thứ tự chuẩn của dòng đó.</p>
@@ -1546,7 +1583,7 @@ function info(){
  <p>${traps.length} bài chiến thuật có chú thích riêng. Lời giải tiếng Việt kết hợp bài biên soạn và phân tích đường đi của quân. Mở “Kế hoạch và nguồn học” để xem bài ${citation('Chess.com','https://www.chess.com/lessons/learn-the-openings')} và video liên quan khi có. Hình đại diện và bàn gỗ do người dùng cung cấp.</p><details><summary>Giấy phép dữ liệu, thư viện và phông chữ</summary><pre>${E(LICENSES)}</pre></details></article>`)
 }
 
-function profile(){modal('Hồ sơ của bạn',`<div class="person"><span class="avatar"></span><div><b>Kỳ thủ</b><small>Lưu trên trình duyệt này</small></div></div>${[['progress',ChartNoAxesColumn,'Tiến độ học tập'],['saved',Bookmark,'Đã lưu ('+mem.book.length+')'],['settings',Settings,'Cài đặt bàn cờ'],['help',CircleHelp,'Hướng dẫn sử dụng'],['info',Info,'Dữ liệu và nguồn']].map(([a,i,t])=>btn(a,icon(i)+t,'route')).join('')}`)}
+function profile(){modal('Hồ sơ của bạn',`<div class="person"><span class="avatar"></span><div><b>Kỳ thủ</b><small>Lưu trên trình duyệt này</small></div></div>${[['donate',Heart,'Donate'],['saved',Bookmark,'Đã lưu ('+mem.book.length+')'],['settings',Settings,'Cài đặt bàn cờ'],['help',CircleHelp,'Hướng dẫn sử dụng'],['info',Info,'Dữ liệu và nguồn']].map(([a,i,t])=>btn(a,icon(i)+t,'route')).join('')}`)}
 function run(a,b,c){
  if(pairHandler(a,b))return
  if(handleResearch(a,b))return
@@ -1615,7 +1652,7 @@ function run(a,b,c){
  if(dlg.open&&$('.dialogtitle h2').textContent==='Đã lưu')library('saved')
  toast(inBook(id)?'Đã lưu bài học':'Đã bỏ lưu');return
  }
- if(['profile','settings','progress','help','info','basics','train'].includes(a))return ({profile,settings,progress,help,info,basics,train:trainSetup})[a]()
+ if(['profile','settings','donate','help','info','basics','train'].includes(a))return ({profile,settings,donate,help,info,basics,train:trainSetup})[a]()
  if(['theme','speed','toggle'].includes(a)){
  if(a==='toggle')mem[b]=!mem[b];else mem[a]=+b
  save();draw();if(!lab)paintPanel();settings();return
@@ -1686,8 +1723,3 @@ document.addEventListener('keydown',e=>{
  if(a&&!(e.key===' '&&e.target.closest('button'))){e.preventDefault();run(a)}
 })
 rebuild();render()
-const iconURL=getComputedStyle($('.brand .avatar')).backgroundImage.slice(5,-2)
-const favicon=document.createElement('link')
-favicon.rel='icon'
-favicon.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="421 315 410 410"><clipPath id="c"><circle cx="626" cy="520" r="205"/></clipPath><image clip-path="url(#c)" width="1254" height="1254" href="'+iconURL+'"/></svg>')
-document.head.append(favicon)

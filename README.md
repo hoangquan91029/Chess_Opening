@@ -1,8 +1,12 @@
-# QuanDepTrai 7.1
+# QuanDepTrai 7.2
 
 [Mở QuanDepTrai trên GitHub Pages](https://hoangquan91029.github.io/QuanDepTrai/)
 
 Mở `QuanDepTrai.html` bằng trình duyệt hiện đại. Trong gói mã nguồn, tệp tương ứng là `index.html`. Bản HTML chạy ngoại tuyến, chỉ các trang bài học và video bên ngoài cần Internet. Có thể đặt riêng `index.html` trên máy chủ tĩnh.
+
+## Donate
+
+Chọn **Donate** để xem hoặc lưu mã QR MoMo. Ảnh chỉ tải khi mở mục Donate trên trang công khai.
 
 ## Nghiên cứu bàn cờ
 
@@ -10,7 +14,7 @@ Mở `QuanDepTrai.html` bằng trình duyệt hiện đại. Trong gói mã ngu�
 - **Từ ván hiện tại** lấy danh sách ở bàn ngay trước khi mở Nghiên cứu. Chạm một nước để lấy từ đầu tới đó, chọn **Đến đây** lấy đúng phần đã đi, hoặc **Cả dãy** để giữ cả các nước phía sau. Trong bài học, mở danh sách nước đi rồi bấm **Nghiên cứu từ đây** để chuyển thẳng cả dãy tới đúng vị trí đang xem.
 - **Danh sách → Thêm nước** nối tiếp từ lượt đang chọn bằng ký hiệu như `Nf3 Nc6` hoặc `g1f3 b8c6` sau `1.e4 e5`. Nước không hợp lệ sẽ không thay đổi bàn. Chọn **PGN** để mở một ván khác từ thế xuất phát. Chọn **Danh sách → Chấm cả ván** để xem các nhãn và lọc lỗi.
 - Tự lưu bàn gần nhất và tối đa 12 nhánh gần đây trên trình duyệt. Chọn **Danh sách** để đổi nhánh hoặc sao chép PGN. Khi quay lại trang, bấm **Nghiên cứu** để mở tiếp. Dữ liệu cục bộ của bản tệp và bản GitHub Pages lưu riêng. Dùng PGN để chuyển ván giữa hai bản.
-- Tệp triển khai trên GitHub nằm trong `docs/index.html`. Sau khi chạy `npm run build` trong `src`, sao chép `index.html` vừa tạo vào `docs/` để cập nhật trang. `v7-test.cjs` kiểm tra bàn nghiên cứu, nhập nước, phân nhánh và lưu ván.
+- Từ `src`, chạy `node build.cjs ../docs` để dựng bản GitHub Pages. GitHub Pages phục vụ `docs/index.html` cùng thư mục `docs/assets`. `npm run build` tạo tệp `index.html` độc lập dùng ngoại tuyến. `v7-test.cjs` kiểm tra bàn nghiên cứu, nhập nước, phân nhánh và lưu ván.
 
 ## Chọn nước và so sánh kế hoạch
 
@@ -28,7 +32,7 @@ Ví dụ ở [Khai cuộc Ý](https://www.chess.com/openings/Italian-Game), sau 
 1. Ở bài [Khai cuộc Ý](https://www.chess.com/openings/Italian-Game), đến **3.Bc4** rồi bấm **Đổi biến** cạnh gợi ý tiếp theo. Trên điện thoại, nút này nằm cạnh **Đọc thế**. Nếu vị trí đang xem chưa có lựa chọn, **Các chỗ rẽ** mở mốc gần đó. Hãy đọc dòng “Sau…” để biết chính xác mình đang ở đâu.
 2. Chọn **3...Nf6**. Đen dùng mã phản công e4. Xem từng lượt bằng phím ← → hoặc chạm **4.Ng5**, **4...d5**, **5.exd5**. Trong khung Fried Liver, chọn **Bẫy · Nxd5?** rồi đi thêm một lượt để thấy **6.Nxf7**. Chọn **Tránh · Na5** để xem cách đuổi tượng c4. **Về nhánh** đưa bạn về đúng 5.exd5. Hai lựa chọn chiến thuật này xuất hiện khi thế cờ trùng với ví dụ trong kho bẫy.
 3. **Tự đáp · 5 nước** bắt đầu ngay sau nước đã chọn trên hàng phần trăm. Hãy đi năm nước của mình, trang tự đi bên còn lại. Đây là bài nhớ một chuỗi mẫu. Có thể có nhiều cách chơi tốt. Dùng **Phân tích** để kiểm tra ý tưởng riêng với Stockfish 19 Lite. Khi xem ván PGN, bấm **Xem biến → Thử trên bàn** ở thế có dữ liệu. Nút **Trở lại ván đang xem** khôi phục ván trước khi thử.
-4. Muốn tự tìm lời giải, chọn **Luyện tập → Kiểm tra**, chọn màu quân và bấm **Đối thủ đổi biến**. Để ôn lại, vào **Tiến độ**. Kết quả lưu trên trình duyệt hiện tại.
+4. Muốn tự tìm lời giải, chọn **Luyện tập → Kiểm tra**, chọn màu quân và bấm **Đối thủ đổi biến**. Để ôn lại, vào **Luyện tập → Ôn tập**. Kết quả lưu trên trình duyệt hiện tại.
 
 ### Phạm vi của Đổi biến
 
@@ -66,7 +70,7 @@ Ví dụ ở [Khai cuộc Ý](https://www.chess.com/openings/Italian-Game), sau 
 
 ## Học theo lộ trình
 
-Chọn **Lộ trình** ở trên bàn cờ. Lọc 92 bài theo trình độ, gõ tên hoặc chọn **Học tiếp**. Trang lưu lượt đang xem của từng bài và đánh dấu bài đã luyện hết một lần. Để theo dõi khả năng nhớ, dùng **Tiến độ**. Hãy thử **Ý chậm · Đưa mã về g3**. Đi tới 7.Re1 và tự hỏi vì sao xe cần nhường ô f1. Chọn **Kế hoạch & nguồn** để xem nước đi của hai bên từ thế hiện tại. Mỗi ký hiệu có thể bấm để đưa bàn cờ tới đúng vị trí. Bảng danh sách ở đầu dải ký hiệu mở toàn bộ biên bản và cho biết nguồn của từng đoạn.
+Chọn **Lộ trình** ở trên bàn cờ. Lọc 92 bài theo trình độ, gõ tên hoặc chọn **Học tiếp**. Trang lưu lượt đang xem của từng bài và đánh dấu bài đã luyện hết một lần. Để theo dõi khả năng nhớ, dùng **Luyện tập → Ôn tập**. Hãy thử **Ý chậm · Đưa mã về g3**. Đi tới 7.Re1 và tự hỏi vì sao xe cần nhường ô f1. Chọn **Kế hoạch & nguồn** để xem nước đi của hai bên từ thế hiện tại. Mỗi ký hiệu có thể bấm để đưa bàn cờ tới đúng vị trí. Bảng danh sách ở đầu dải ký hiệu mở toàn bộ biên bản và cho biết nguồn của từng đoạn.
 
 - **Tiếp** sẽ đi qua cả nước gốc lẫn đoạn nối dài. Xem nhãn Biến gốc, Bài mẫu, TWIC hoặc Stockfish để biết đang ở đoạn nào. **Tự kiểm tra** sẽ đưa bạn về một mốc trong bài và yêu cầu đi lại một nước.
 - **Luyện tập** cho chọn Trắng, Đen hoặc hai bên. Chọn Biến gốc để ghi nhớ thứ tự ban đầu, Cả bài để luyện đến hết phần trung cuộc hoặc Từ đây để bắt đầu từ vị trí đang xem. Chế độ có hướng dẫn hỗ trợ kéo thả, gợi ý và thử lại. Chế độ kiểm tra giấu lời giải.
@@ -84,7 +88,7 @@ Chọn **Lộ trình** ở trên bàn cờ. Lọc 92 bài theo trình độ, gõ
 3. Bấm **Các biến → Từ thế này** để xem nước tiếp theo, kể cả chuyển vị. Khi chọn một nước, trang mở dòng mẫu tại vị trí sau nước đó. Thứ tự trước đó có thể khác. **Luyện từ thế này** kiểm tra một nước, nhận cả các lựa chọn trong thư viện có mức giảm đánh giá tối đa 0,38 tốt hoặc nước máy chọn.
 4. Mở **Kế hoạch & nguồn** để xem ý tưởng, câu hỏi tự kiểm tra khi có, so sánh các ngã rẽ, đọc bài học và xem video liên quan. Thử đối chiếu 2...e6, 2...c6 và 2...dxc4 trong Gambit Hậu. Dùng phím ← →, Home, End hoặc F để xem lại và đảo bàn cờ.
 5. **Luyện tập biến này** dùng đúng chuỗi mẫu để rèn trí nhớ. Bài **Khai thác** bắt đầu sau sai lầm, **Tránh bẫy** bắt đầu trước sai lầm. Từng ví dụ có thể bao gồm nhiều sai lầm liên tiếp của đối phương.
-6. **Tiến độ** lưu trên trình duyệt, riêng theo vai. Ôn bài sai trước. Bài đúng không dùng gợi ý được hẹn sau 1, 3, 7, 14, 30 và 60 ngày. Khi thay bản cũ tại cùng địa chỉ, dấu trang của bài máy tạo được đổi sang dòng khai cuộc gốc. Nhật ký bài đã rút khỏi lộ trình được giữ trong dữ liệu nhưng không tính vào lịch ôn.
+6. Kết quả luyện tập lưu trên trình duyệt, riêng theo vai. Ôn bài sai trước. Bài đúng không dùng gợi ý được hẹn sau 1, 3, 7, 14, 30 và 60 ngày. Khi thay bản cũ tại cùng địa chỉ, dấu trang của bài máy tạo được đổi sang dòng khai cuộc gốc. Nhật ký bài đã rút khỏi lộ trình được giữ trong dữ liệu nhưng không tính vào lịch ôn.
 
 ## Dữ liệu, giới hạn và phương pháp
 

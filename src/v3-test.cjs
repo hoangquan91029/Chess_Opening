@@ -67,8 +67,15 @@ console.log({sample:online.sample,online:rows.length,linked:routes.filter(r=>r.s
   assert.match(await first('dialog'),/Qxd4/);await click('repair:20:model')
   const ch=chapters.find(c=>c.anchor===152);await action(ch.ms.slice(0,20),ch.forks[21][1],false)
   await click('courses');await click('resume:152');assert.match(await first('.movetitle'),/20\//)
-  await click('progress');assert.equal(await loc('[data-a^="repeat:"]').count(),3)
-  await click('repeat:152:repair_20_model');await action(ch.ms.slice(0,20),ch.forks[21][1],false)
+  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('Quandeptrai.1')))
+  assert.equal(Object.keys(saved.log).length,3)
+  assert(saved.log['152-repair_20_model'])
+  await p.evaluate(mem=>{
+   for(const r of Object.values(mem.log))r.next=r.kind==='repair_20_model'?1:Date.now()+86400000
+   localStorage.setItem('Quandeptrai.1',JSON.stringify(mem))
+  },saved)
+  await p.reload()
+  await click('train','header');await click('review','dialog');await action(ch.ms.slice(0,20),ch.forks[21][1],false)
   for(const width of [320,375,390,740,768,1190]){
    await p.setViewportSize({width,height:width===390?844:790})
    await click('courses');await fit();await click('close')
