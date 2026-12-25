@@ -6,8 +6,8 @@ function replay(line){
  for(const san of line)assert.equal(b.move(san,{strict:true}).san,san)
  return b
 }
-assert.equal(traps.length,78)
-assert.equal(Object.keys(idx).length,12)
+assert.equal(traps.length,88)
+assert.equal(Object.keys(idx).length,22)
 for(const [i,[anchor,n,ms,safe]] of traps.entries()){
  const key=replay(ms.slice(0,n)).fen().split(' ').slice(0,4).join(' ')
  assert(!all.has(key));all.add(key)
@@ -25,4 +25,4 @@ for(const [i,[anchor,n,ms,safe]] of traps.entries()){
  assert(scores[3]>0&&scores[1]>scores[2])
  for(const p of Object.keys(steps))assert(p>0&&p<=ms.length)
 }
-console.log('Validated 78 unique decisions, 12 sacrifices, queen captures, defenses and alternative continuations')
+console.log('Validated 88 unique decisions, 22 sacrifices, queen captures, defenses and alternative continuations')

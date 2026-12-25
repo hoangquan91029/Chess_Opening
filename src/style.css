@@ -699,3 +699,18 @@ dialog::backdrop{background:#10110fcb;backdrop-filter:none}
  .libraryView .entry .ib{width:30px}
  .libraryView .entry .entrymain small{font-size:12px}
 }
+
+/* Temporary lines played directly from a lesson or guided exercise */
+.freePanel{padding:10px 12px;margin:0 0 12px;border-radius:9px;background:#9bcf5614;border-left:3px solid #97c860}
+.freePanel>div,.freePanel strong{display:flex;align-items:center;gap:7px}
+.freePanel>div{justify-content:space-between}
+.freePanel strong{color:#c4e99b;font-size:14px;line-height:1.35}
+.freePanel svg,.freePanel .chip{flex:none}
+.freePanel .chip{gap:4px;padding:7px 8px;font-size:12px}
+.freePanel small,.knownLine{display:flex;align-items:center;text-align:left;margin-top:4px;color:#e3e6dc;line-height:1.4;font-size:14px}
+.knownLine:hover{color:var(--green)}
+.freePlay{margin-top:10px;gap:7px;color:var(--green)}
+.training .freePlay{margin:0 0 12px}
+@media(max-width:420px){.freePanel{padding:8px}.freePanel strong,.knownLine{font-size:13px}.freePanel .chip svg{display:none}}
+.freeLink{font-size:13px;gap:5px;color:#bada96;padding:7px 0 1px}
+.freeLink:hover,.freePlay:hover{color:white}

@@ -15,7 +15,7 @@ const idx=require('./queen-index.json'),details=require('./queen-lessons.json'),
  try{
   if(!web)await p.context().setOffline(true)
   await p.goto(web||'file://'+path.resolve('../index.html'))
-  assert.match(await p.title(),/8\.0/)
+  assert.match(await p.title(),/8\.1/)
   await c('library');assert.match(await tx('.browseTabs .on'),/màu quân/)
   assert.match(await tx('.resultcount'),/10.196 biến · 147 nhóm/);await shot('Thu-vien')
   await c('side:b');await loc('#firstMove').selectOption('e4');await loc('#replyMove').selectOption('c6')
@@ -38,7 +38,7 @@ const idx=require('./queen-index.json'),details=require('./queen-lessons.json'),
   for(const q of ['C50','khai cuoc y','Sicilian Najdorf','Dinic']){await loc('#q').fill(q);assert(await loc('.entry').count()>0,q)}
   await loc('#q').fill('1.e4 c6 2.Nf3');assert(await loc('.branch').count()>0)
   await c('close');await open();await check()
-  assert.equal(await loc('.sacQuiz').count(),12);assert.match(await tx('.results .entry'),/Dinic/)
+  assert.equal(await loc('.sacQuiz').count(),22);assert.match(await tx('.results .entry'),/Dinic/)
   assert(!resources.some(x=>x.includes('queen-lessons.')));await shot('Thi-quan')
   await c('solvefrom:new70');assert.equal(await loc('#board .arrow').count(),0)
   assert(!/Nxf7/.test(await tx('.training')))
@@ -52,12 +52,13 @@ const idx=require('./queen-index.json'),details=require('./queen-lessons.json'),
   async function cSquare(s){await loc('#board [data-s="'+s+'"]').click()}
   await size(1366);await loc('.gradeClick [data-grade]').first().waitFor();await shot('Gambit-Dinic')
   await c('guide');assert.match(await tx('.refs'),/Saly/);await c('close')
-  for(const key of [70,71,72,73,74,75,76,77,19,22,29,37]){
+  for(const key of [70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,19,22,29,37]){
    const id=(key<27?'t':'new')+key
    if(key!==70){await open();await c('load:'+id)}
+   if(key>=78){await c('guide');assert((await tx('.refs')).includes(details[key].source));await c('close')}
    await c('sacbranch');await loc('.refusal').waitFor()
    assert((await tx('.refusal')).includes(details[key].alt[0]))
-   if(key===70){await loc('.scoreLine [data-grade]').first().waitFor();await shot('Tu-choi-ma')}
+   if(key===78)await shot('Smith-Morra');if(key===70){await loc('.scoreLine [data-grade]').first().waitFor();await shot('Tu-choi-ma')}
    await c('labstep:'+(details[key].at+2));await c('labout')
    await c('sacsolve')
    const g=new Chess()
@@ -69,6 +70,6 @@ const idx=require('./queen-index.json'),details=require('./queen-lessons.json'),
   }
   if(web)assert.equal(resources.filter(s=>s.includes('queen-lessons.')).length,1)
   assert.deepEqual(errors,[])
-  console.log('PASS 8.0 · modes, views, saved filters, 12 sacrifices and alternatives, Dinic and Nd7, Stockfish, lazy load',web||'offline')
+  console.log('PASS 8.1 · modes, views, saved filters, 22 sacrifices and alternatives, Dinic and Nd7, Stockfish, lazy load',web||'offline')
  }catch(e){console.error(errors,e);await shot('error8');process.exitCode=1}finally{await b.close()}
 })()

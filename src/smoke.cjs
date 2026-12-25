@@ -29,7 +29,7 @@ try{
  await click('settings');await click('theme:0');await close();assert.equal(await L('#board .woodpiece').count(),32)
  await click('settings');await click('theme:1');await close();await click('lesson')
  await click('play');await p.waitForTimeout(1900);await click('play');await has('.now','e4');out('search & autoplay')
- await click('first');await mv('d2','d4');await has('.hero','Tốt Hậu');out('transition')
+ await click('first');await mv('d2','d4');await has('.knownLine','Tốt Hậu');await click('followbranch');await has('.hero','Tốt Hậu');out('transition')
  await click('help');await click('basics');await L('dialog .primary').click();await has('.hero','Khai cuộc Ý')
  await p.setViewportSize({width:390,height:844});await mv('e2','e4');await has('.now','e4');await click('traps');await img('mobiletraps');await click('load:t2');await click('train','nav');await click('start');await mv('h5','f7');await has('.training','Chính xác');await img('mobilewin')
  assert(!errors.length);out('all tests OK')
