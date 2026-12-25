@@ -1,10 +1,11 @@
 // Published pages load advanced data on demand. The offline build embeds the same data.
 const web = typeof WEB_ASSETS !== 'undefined' && WEB_ASSETS
-let fresh, answers, pairs
+let fresh, answers, pairs, queenLessons
 if (typeof WEB_BUILD === 'undefined' || !WEB_BUILD) {
  fresh = require('./fresh.json')
  answers = require('./answers.json')
  pairs = require('./pairs.json')
+ queenLessons = require('./queen-lessons.json')
 }
 export {fresh, answers, pairs}
 const pending = new Map()
@@ -27,3 +28,5 @@ export const forksReady = () => Boolean(fresh && answers)
 export function loadForks() {
  return Promise.all([loadFresh(), answers ? answers : request('answers', value => { answers = value })])
 }
+export {queenLessons}
+export const loadQueenLessons = () => queenLessons ? Promise.resolve(queenLessons) : request('queen-lessons', value => { queenLessons = value })

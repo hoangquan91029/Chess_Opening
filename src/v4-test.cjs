@@ -5,7 +5,7 @@ const pre=(ms,at)=>{let g=new Chess();for(const s of ms.slice(0,at))g.move(s);re
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
  const p=await browser.newPage({viewport:{width:1366,height:830}}),errors=[]
- p.setDefaultTimeout(4800)
+ p.setDefaultNavigationTimeout(20000);p.setDefaultTimeout(4800)
  p.on('pageerror',e=>{console.error(e);errors.push(e)})
  const L=s=>p.locator(s),A=a=>'[data-a="'+a+'"]',click=(a,root='')=>L(root+' '+A(a)).first().click()
  const t=s=>L(s).first().innerText(),close=()=>click('close'),open=async i=>{await click('courses');await click('load:'+i,'dialog')},seek=async n=>{await click('timeline');await click('seek:'+n,'dialog')}

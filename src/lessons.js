@@ -4,6 +4,7 @@ import db from './openings.json'
 export const sides={w:"Trắng",b:"Đen",both:"Cả hai bên"}
 export const pieces={p:'tốt',r:'xe',b:'tượng',q:'hậu',n:'mã',k:'vua'}
 const names={
+ "Queen's Indian Accelerated":"Phòng thủ Ấn Độ Hậu tăng tốc","Blumenfeld Countergambit":"Phản Gambit Blumenfeld","Formation":"Thế trận đặc biệt","English Orangutan":"Khai cuộc Anh kiểu Orangutan","Slav Indian":"Phòng thủ Slav Ấn Độ","Creepy Crawly Formation":"Thế trận Creepy Crawly","Lasker Simul Special":"Khai cuộc đấu đồng loạt của Lasker",
  "Italian Game":"Khai cuộc Ý","Ruy Lopez":"Khai cuộc Tây Ban Nha","English Opening":"Khai cuộc Anh","French Defense":"Phòng thủ Pháp","Scotch Game":"Khai cuộc Scotland","Scandinavian Defense":"Phòng thủ Bắc Âu","Four Knights Game":"Khai cuộc Bốn Mã","Three Knights Opening":"Khai cuộc Ba Mã","King's Pawn Game":"Khai cuộc Tốt Vua","King's Pawn Opening":"Khai cuộc Tốt Vua","Queen's Pawn Game":"Khai cuộc Tốt Hậu","King's Gambit":"Gambit Vua","Queen's Gambit":"Gambit Hậu","King's Indian Defense":"Phòng thủ Ấn Độ Vua","Queen's Indian Defense":"Phòng thủ Ấn Độ Hậu","Dutch Defense":"Phòng thủ Hà Lan","Bishop's Opening":"Khai cuộc Tượng","King's Knight Opening":"Khai cuộc Mã Vua","Center Game":"Khai cuộc Trung tâm","Indian Defense":"Phòng thủ Ấn Độ","King's Indian Attack":"Tấn công Ấn Độ Vua","Petrov's Defense":"Phòng thủ Petrov","Modern Defense":"Phòng thủ Hiện đại","Polish Opening":"Khai cuộc Ba Lan","Hungarian Opening":"Khai cuộc Hungary","Sicilian Defense":"Phòng thủ Sicilian","Danish Gambit":"Gambit Đan Mạch"
 }
 export function vietnam(f){

@@ -53,7 +53,12 @@ for(let n=45;n<traps.length;n++)if(n%4===+process.argv[2]){
  assert.equal(spot(g),n)
  let b=new Chess(g.fen())
  good.forEach(m=>b.move(m,{strict:true}));ms.slice(p).forEach(m=>g.move(m,{strict:true}))
- assert(g.isCheckmate()&&!b.isCheckmate()&&mateTrace[n]<=sample[n][2])
+ assert(!b.isCheckmate())
+ if(n>=70){
+  assert(g.history({verbose:true}).some(m=>m.captured==='q'))
+  continue
+ }
+ assert(g.isCheckmate()&&mateTrace[n]<=sample[n][2])
  if(mateTrace[n])seen++
  plays+=mateTrace[n]
 }

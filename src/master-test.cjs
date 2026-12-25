@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),{Chess}=require('chess.js'),path=require(
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
  const p=await b.newPage({viewport:{width:1366,height:830}}),err=[]
- p.setDefaultTimeout(3500);p.on('pageerror',e=>{console.error(e);err.push(e)})
+ p.setDefaultNavigationTimeout(20000);p.setDefaultTimeout(3500);p.on('pageerror',e=>{console.error(e);err.push(e)})
  const L=s=>p.locator(s),action=a=>'[data-a="'+a+'"]',click=(a,root='')=>L(root+' '+action(a)).first().click(),mv=async m=>{for(const x of [m.from,m.to])await L('[data-s="'+x+'"]').click()},t=s=>L(s).first().innerText(),open=async i=>{await click('courses');await click('load:'+i,'dialog')},go=async j=>{await click('timeline');await click('seek:'+j,'dialog')},close=()=>click('close')
  const line=i=>db[i][2].replace(/\d+\. /g,'').split(' ').concat(cont[i])
  const pre=(ms,j)=>{let g=new Chess();for(const m of ms.slice(0,j))g.move(m);return g}

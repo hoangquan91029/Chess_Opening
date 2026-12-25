@@ -1,3 +1,5 @@
+import queenIndex from './queen-index.json'
+import {queenLessons,loadQueenLessons} from './resources'
 import {forksReady,loadForks,loadPairs,pairs} from './resources'
 import {available,pairAt,branchStory} from './pairs'
 import {stopsFor,nearest,chooseRow,drillFor,frames,fromBoard,trapFrames,boardIndex} from './switch'
@@ -46,7 +48,8 @@ function trapName(t){
 }
 const puzzles=traps.map((t,j)=>{
  let l=lines[t[0]],sub=trapName(t)
- return {...l,net:online.traps[j][1],i:j<27?'t'+j:'new'+j,tid:j,lv:trapLevel(j),score:60-trapLevel(j)*10+Math.log2(1+l.freq),sub,moves:t[2],trap:t,search:norm(l.search+' '+sub+' '+pgn(t[2]))}
+ const special=queenIndex[j]
+ return {...l,net:online.traps[j][1],i:j<27?'t'+j:'new'+j,tid:j,lv:trapLevel(j),score:60-trapLevel(j)*10+Math.log2(1+l.freq),sub,moves:t[2],trap:t,search:norm(l.search+' '+sub+' '+pgn(t[2])+(special?' thi quan doat hau bay hau '+special.piece+' '+special.motif+' '+sides[special.side]:''))}
 })
 const byId=k=>String(k).startsWith('new')?puzzles[+k.slice(3)]:String(k).startsWith('t')?(retired(k)?lines[legacy[+k.slice(1)]]:puzzles[+k.slice(1)]):lines[+k]
 if(retired(mem.last)){mem.last=legacy[+String(mem.last).slice(1)];mem.at=0}
@@ -60,14 +63,14 @@ if(!mem.courseEdition){
  mem.courseEdition=3
 }
 const homeLine=lines.find(l=>l.name==='Italian Game: Giuoco Piano')
-let l=byId(mem.last)??homeLine,moves=(mem.at>baseSize(l)?allMoves(l):extendedMoves(l)),pos=Math.min(mem.at??5,moves.length),tab='lesson',flip=false,game=new Chess(),last,selection=null,targets=[],hint=false,playing=null,bot=null,drill=null,feedback='',defending=false,pressed=null,anim=null
+let l=byId(mem.last)??homeLine,moves=(mem.at>baseSize(l)?allMoves(l):extendedMoves(l)),pos=Math.min(mem.at??5,moves.length),tab='lesson',flip=queenIndex[l.tid]?.side==='b',game=new Chess(),last,selection=null,targets=[],hint=false,playing=null,bot=null,drill=null,feedback='',defending=false,pressed=null,anim=null
 function rebuild(){
  pointerSquare=''
  game=new Chess();last=null
  moves.slice(0,pos).forEach(m=>last=game.move(m))
  selection=null;targets=[];hint=false
 }
-const trapsFor=f=>puzzles.filter(p=>p.family===f||f===queen&&isQueen(p)||f==='Scandinavian Defense'&&p.tid===19||f==='Budapest Defense'&&[15,22].includes(p.tid)||f==='Italian Game'&&p.tid===3||f==='Scandinavian Defense'&&p.trap[0]===240||f==='London System'&&p.trap[0]===4418||f==='Blackmar-Diemer Gambit'&&p.trap[0]===6863)
+const trapsFor=f=>puzzles.filter(p=>p.family===f||f===queen&&isQueen(p)||f==='Scandinavian Defense'&&p.tid===19||f==='Budapest Defense'&&[15,22,71].includes(p.tid)||f==='Italian Game'&&p.tid===3||f==='Scandinavian Defense'&&p.trap[0]===240||f==='London System'&&p.trap[0]===4418||f==='Blackmar-Diemer Gambit'&&p.trap[0]===6863)
 const trapList=()=>trapsFor(l.family).sort(compare('best'))
 const inBook=id=>mem.book.includes(String(id))
 function bookmark(id,cls=''){return ib('mark:'+id,Bookmark,inBook(id)?'Bỏ lưu':'Lưu bài',cls+(inBook(id)?' marked':''))}
@@ -497,7 +500,7 @@ function labView(){
  const restore=lab.compare?btn('labback',icon(ArrowLeft,15)+'Trở lại ván đang xem','backGame'):''
  const hidden=lab.study&&mem.quiet
  const footer=hidden?'<div class="labFoot">'+btn('labstep:'+(pos-1),icon(RotateCcw,17)+'Đi lại','soft','',!pos)+btn('studyhide',icon(Eye,17)+'Xem gợi ý','primary')+'</div>':foot
- return head+(lab.study?studyTools():'')+labStrip()+restore+'<div class="labBody">'+(r?score+evalbar+(lab.study?levels:'')+(hidden?'<p class="quietPlay">'+(game.isGameOver()?'Ván đã kết thúc.':('Lượt '+sides[side]+'. Bạn có thể tự đi cả hai bên hoặc bật Máy tự đáp.'))+'</p>':note+labDanger()+best):busy)+(!lab.study||!r?levels:'')+(hidden?'':played)+'<p class="labCaption">'+(lab.study?'Tự lưu trên thiết bị này. Mở Danh sách để thêm nước hoặc đổi nhánh.':'Chạm nước gợi ý để xem hướng đi. Đi quân bất kỳ để thử nhánh khác.')+'</p></div>'+footer
+ return head+(lab.study?studyTools():'')+labStrip()+restore+'<div class="labBody">'+refusalNote()+(r?score+evalbar+(lab.study?levels:'')+(hidden?'<p class="quietPlay">'+(game.isGameOver()?'Ván đã kết thúc.':('Lượt '+sides[side]+'. Bạn có thể tự đi cả hai bên hoặc bật Máy tự đáp.'))+'</p>':note+labDanger()+best):busy)+(!lab.study||!r?levels:'')+(hidden?'':played)+'<p class="labCaption">'+(lab.study?'Tự lưu trên thiết bị này. Mở Danh sách để thêm nước hoặc đổi nhánh.':'Chạm nước gợi ý để xem hướng đi. Đi quân bất kỳ để thử nhánh khác.')+'</p></div>'+footer
 }
 let reviewPass=0
 function labFile(){
@@ -631,6 +634,10 @@ function visualize(){
   const m=judged?.candidates[lab.pick]?.line?.[0]
   return m&&mem.arrows?arrow(m.from,m.to).replace('class="arrow"','class="arrow engineArrow"'):''
  }
+ if(queenIndex[l.tid]&&mem.arrows&&!pointerSquare&&pos<moves.length){
+  const next=expected()
+  if(next)return arrow(next.from,next.to)
+ }
  const from=last?.to,color=last?.color
  const targets=pointerSquare?[pointerSquare]:last&&mem.arrows?lessonText().match(/[a-h][1-8](?!\d)/g)||[]:[]
  if(!targets.length)return ''
@@ -737,11 +744,49 @@ function originDetails(a){
  let [qty,freq,j]=part[a.i],c=topic(a),n=a.moves.length,u=cont[a.i].length
  return '<div class="legend"><b>'+n+' lượt gốc · '+E(a.origin)+'</b>'+(qty?'<p>Tiếp '+qty+' lượt '+(c&&!c.mixed?'theo bài “'+E(c.title)+'”.':'phổ biến trong mẫu TWIC.')+(freq?' Có '+num(freq)+' ván trong mẫu khớp đến đây.':'')+'</p>':'')+(u>qty?'<p>'+(u-qty)+' lượt thuộc phần Stockfish của bài cơ bản.</p>':'')+(addition(a).length?'<p class="midlegend">Trung cuộc · Thêm '+addition(a).length+' lượt minh họa do Stockfish 17.1 phân tích ở mức '+num(analysisSize(a))+' nút mỗi đoạn.</p>':'')+'</div>'
 }
+function queenActions(){
+ const q=queenIndex[l.tid]
+ if(!q)return ''
+ return '<div class="queenActions">'+btn('sacsolve',icon(Target,15)+'Tự tìm đòn','chip')+
+ btn('sacavoid',icon(ShieldCheck,15)+'Tránh bẫy','chip')+btn('sacbranch',icon(GitFork,15)+'Nếu không ăn?','chip')+'</div>'
+}
+function queenSources(){
+ const q=queenLessons?.[l.tid]
+ if(!q)return ''
+ if(l.tid===70)return citation(q.source,'https://youtube.com/shorts/3IyzD0m5_Y0')+citation('ChessAtlas · Dinic','https://chessatlas.net/traps/dinic')
+ if(l.tid>70)return citation('Bill Wall · 700 Opening Traps · '+q.source,'https://www.indianchess.org/assets/docs/700_Opening_Traps.8494311.pdf')
+ return ''
+}
+function queenBranch(){
+ if(!queenLessons){whenLoaded(loadQueenLessons,queenBranch);return}
+ const {at,alt,note}=queenLessons[l.tid]
+ const seq=l.moves.slice(0,at).concat(alt)
+ enterLab(seq)
+ lab.refusal={at,seq,note}
+ visitLab(at+1)
+}
+function refusalNote(){
+ const r=lab.refusal
+ if(!r||pos<=r.at||pos>r.seq.length||!moves.slice(0,pos).every((m,i)=>m===r.seq[i]))return ''
+ return '<div class="refusal"><b>'+notation(r.at,r.seq[r.at])+' · Nhánh khác</b><p>'+E(r.note)+'</p>'+
+ btn('labstep:'+(r.at+1),icon(RotateCcw,14)+'Đầu nhánh','chip')+
+ (pos<r.seq.length&&moves[pos]===r.seq[pos]?btn('labstep:'+(pos+1),'Tiếp · '+r.seq[pos]+icon(ArrowRight,14),'chip'):'')+'</div>'
+}
+function preloadLesson(){
+ const current=l
+ if(!queenIndex[l.tid]||queenLessons)return
+ loadQueenLessons().then(()=>{
+  if(current===l&&!lab&&!drill&&tab==='lesson'&&!playing&&!selection){
+   paintPanel()
+  }
+ }).catch(()=>toast('Chưa tải được diễn giải chi tiết. Bạn vẫn có thể luyện trên bàn.'))
+}
 function lessonText(){
  const tr=l.trap
  if(!tr&&!pos&&!topic(l))return targetText(l)
  if(!tr)return why(game,last,l,moves,pos)
  const [i,n,ms,good,title,note,defense]=tr
+ if(!defending&&queenLessons?.[l.tid]?.steps[pos])return queenLessons[l.tid].steps[pos]
  if(pos===n)return 'Đến lượt '+sides[game.turn()]+'. Nếu chơi '+ms[n]+' thì đối phương có '+ms[n+1]+'. Thử so sánh với '+good[0]+'.'
  if(defending&&pos===n+1)return defense
  if(!defending&&pos===n+1)return note
@@ -857,14 +902,14 @@ function lesson(){
  const warning=branch?btn('practical:'+pos+':line',icon(TriangleAlert,16)+'So '+branch[0][0]+' với '+branch[1][0],'redirect risk'):model?btn('practical:'+pos+':model',icon(TriangleAlert,16)+'Ván mẫu đi '+model[0][0]+' · So với '+model[1][0],'redirect risk'):net&&net[0]>=10&&net[0]*100>=net[1]?btn('practical:'+pos+':online',icon(TriangleAlert,16)+'Dễ nhầm '+net[2][0]+'? · '+num(net[0])+' ván online','redirect risk'):''
  const label=tr&&pos>(defending?tr[1]+tr[3].length:tr[2].length)?'Stockfish 19 Lite':tr?(defending?'Cách tránh bẫy':'Diễn biến bẫy'):sourceAt(l,pos)
  const action=tr?btn('alternative',icon(defending?Swords:ShieldCheck,17)+(defending?'Xem bẫy · '+tr[2][tr[1]]+'?':'Cách tránh · '+tr[3][0]),'redirect'):trap?btn('warning:'+trap.i,icon(TriangleAlert,17)+'Coi chừng '+trap.trap[2][trap.trap[1]]+'? · Xem bẫy','redirect risk'):model||branch?warning:caseNow&&caseNow[0]>=3?btn('practical:'+pos,icon(TriangleAlert,16)+'So sánh với '+caseNow[1][0]+'? · '+num(caseNow[0])+' ván TWIC','redirect risk'):warning
- const section=tr&&pos===tr[1]?(defending?tr[6]:tr[5]):next
+ const section=tr&&!defending&&queenLessons?.[l.tid]?.steps[pos+1]|| (tr&&pos===tr[1]?(defending?tr[6]:tr[5]):next)
  const cap=more?'Sang trung cuộc':branch?'Nước cần xem lại':model?'Nước trong ván mẫu':tr&&pos===tr[1]?(defending?'Cách tránh':'Sai lầm'):atEnd?'Ghi nhớ':'Tiếp theo'
  const past=tr&&defending&&pos>tr[1]+1
  return '<div class="lesson">'+
  '<div class="movetitle">'+btn('timeline',icon(List,17)+label+' <small>'+pos+'/'+moves.length+'</small>','timebtn','Xem toàn bộ nước đi')+btn('guide',icon(GraduationCap,17)+'Kế hoạch & nguồn','guidebtn')+'</div>'+
  moveList()+
  '<div class="coach '+(bad?'alert':'')+'"><strong>'+icon(bad?TriangleAlert:past?ShieldCheck:Lightbulb,20)+title+(bad?'? · Mắc bẫy':'')+miniGrade()+(compactLesson.matches?switchButton():'')+(!tr?btn('lens',icon(Eye,16)+'Đọc thế','lensbtn','Xem kế hoạch hai bên tại thế này'):'')+'</strong><p>'+withSquares(lessonText())+'</p>'+
- '</div>'+action+
+ '</div>'+queenActions()+action+
  '<div class="nextidea">'+(compactLesson.matches?'':switchButton())+'<strong>'+cap+(!atEnd||more?' · '+notation(pos,more?allMoves(l)[pos]:moves[pos]):'')+'</strong><p>'+E(section)+'</p></div>'+(tr&&returnTo?btn('backlesson',icon(ArrowLeft,16)+'Trở lại '+E(returnTo.l.title),'selfcheck'):'')+(!tr&&!trap&&!model&&!branch?(!pos?'<div class="startActions">'+btn('mainposition',icon(Route,16)+'Tới thế chính · '+l.moves.at(-1),'selfcheck')+btn('focus',icon(Brain,16)+'Tự kiểm tra','selfcheck')+'</div>':deep&&pos<moves.length?btn('predict:'+pos,icon(Brain,17)+'Thử nước tiếp theo','selfcheck'):btn('focus',icon(Brain,17)+'Tự kiểm tra'+icon(ChevronRight,16),'selfcheck')):'')+'</div>'+
  '<div class="foot lessonfoot">'+btn('train',icon(Target,21)+'Luyện tập','soft','Luyện tập biến này')+btn(atEnd&&!more?'first':'next',more?'Sang trung cuộc '+icon(ArrowRight,18):atEnd?icon(RotateCcw,18)+' Xem lại':'Tiếp · '+moves[pos]+icon(ArrowRight,19),'primary')+'</div>'
 }
@@ -934,7 +979,7 @@ function load(line,where){
  if(!line?.trap)returnTo=null
  $('#toast').className=''
  close();cancel();l=line;moves=where>baseSize(l)?allMoves(l):extendedMoves(l);defending=false;tab='lesson';pos=where??(l.trap?l.trap[1]+1:0)
- flip=false;document.body.classList.remove('zoom')
+ flip=queenIndex[l.tid]?.side==='b';preloadLesson();document.body.classList.remove('zoom')
  rebuild();render();window.scrollTo(0,0)
 }
 function go(n,auto=false){
@@ -1134,6 +1179,12 @@ function start(kind,test=false){
  }
  if(l.trap){
  let n=l.trap[1]
+ if(kind==='sacrifice'){
+  at=queenIndex[l.tid].sac;side=at%2?'b':'w'
+  const trace=new Chess()
+  const won=moves.findIndex(s=>{const step=trace.move(s);return step.color===side&&step.captured==='q'})
+  moves=moves.slice(0,won+1)
+ }
  if(kind==='attack'){at=n+1;side=at%2?'b':'w'}
  if(defending){at=n;side=at%2?'b':'w';moves=[...moves.slice(0,n),...(kind==='avoid'?l.trap[3].slice(0,1):kind==='defend17'?l.trap[3].concat(trapNext[l.tid][1]):l.trap[3])]}
  if(kind==='full')side='both'
@@ -1192,7 +1243,7 @@ function advance(){
 function label(k){if(k.startsWith('fork_')){
  const [,at]=k.split('_')
  return 'Đáp biến · lượt '+(+at+1)
-}if(k==='points')return 'Ôn nhanh';if(k.startsWith('predict_'))return 'Đọc thế';if(/^(mid|more)_/.test(k))return 'Trung cuộc · '+sides[k.split('_')[1]];if(k.startsWith('respond'))return 'Phản ứng';if(k.startsWith('repair'))return 'Cách xử lý';if(k.startsWith('punish'))return 'Khai thác lỗi';if(k.startsWith('judge'))return 'Mốc quan trọng';if(k.startsWith('whole_'))return 'Cả bài · '+sides[k.split('_')[1]];if(k.startsWith('long'))return 'Khai cuộc · '+sides[k.split('_')[1]];if(k.startsWith('spot'))return 'Từ lượt '+(+k.split('_')[2]+1)+' · '+sides[k.split('_')[1]];if(k==='defend17')return 'Hóa giải · 17 lượt';if(k==='defense')return 'Hóa giải';if(k.startsWith('find'))return 'Tìm nước đi';return {avoid:'Tránh bẫy',attack:'Khai thác',full:'Cả chuỗi',...sides}[k]}
+}if(k==='points')return 'Ôn nhanh';if(k.startsWith('predict_'))return 'Đọc thế';if(/^(mid|more)_/.test(k))return 'Trung cuộc · '+sides[k.split('_')[1]];if(k.startsWith('respond'))return 'Phản ứng';if(k.startsWith('repair'))return 'Cách xử lý';if(k.startsWith('punish'))return 'Khai thác lỗi';if(k.startsWith('judge'))return 'Mốc quan trọng';if(k.startsWith('whole_'))return 'Cả bài · '+sides[k.split('_')[1]];if(k.startsWith('long'))return 'Khai cuộc · '+sides[k.split('_')[1]];if(k.startsWith('spot'))return 'Từ lượt '+(+k.split('_')[2]+1)+' · '+sides[k.split('_')[1]];if(k==='defend17')return 'Hóa giải · 17 lượt';if(k==='defense')return 'Hóa giải';if(k.startsWith('find'))return 'Tìm nước đi';return {sacrifice:'Tự tìm đòn',avoid:'Tránh bẫy',attack:'Khai thác',full:'Cả chuỗi',...sides}[k]}
 function trainPanel(){
  let {done,correct,wrong,hints,total,side,kind,at,test}=drill
  let completed=moves.slice(at,pos).filter((_,j)=>side==='both'||side===((j+at)%2?'b':'w')).length
@@ -1205,12 +1256,12 @@ function trainPanel(){
  const tip=ref&&pitfalls[routeOf(l)[+kind.split('_')[1]]+' '+ref[1][0]+' '+ref[2][0]]
  const reply=kind.startsWith('fork_')&&drillFor(l,kind)
  const fork=!reply&&!l.trap&&!real&&(comparisons[l.i]?.[pos]||topic(l)?.forks?.[pos+1])
- let goal=drill.parent?'Nhớ lại nước trong bài ở lượt '+(at+1)+'. Bài ôn nhanh này không đổi lịch ôn trọn bài.':fork&&!test?'Đang tái hiện biến. Bài đi '+moves[pos]+', còn Stockfish ưu tiên '+fork[1][0]+'. Bạn có thể so hai cách trong phần Bẫy & lỗi.':kind==='points'?'Mốc '+(drill.idx+1)+' · '+(pos?'Sau '+notation(pos-1,last.san):'Thế xuất phát')+'. Hãy nhớ lại nước tiếp theo trong bài.':kind.startsWith('predict_')?'Tự tìm nước trong ví dụ. Thử nhớ quân nào cần bảo vệ hoặc mục tiêu nào đang bị đánh.':kind.startsWith('respond')?reaction(l).note:real?(kind.startsWith('punish')?'Khai thác lỗi vừa xảy ra.':'Tìm cách phòng ngừa.')+' Đi theo ví dụ Stockfish đã phân tích.':kind.startsWith('judge')?'Tìm nước theo bài học. '+milestones(l).quiz.title+'.':kind.startsWith('find')?'Tìm một nước tốt trong thư viện. Bài chấp nhận cả các phương án được đánh giá gần tương đương.':kind==='attack'?'Khai thác sai lầm của đối thủ.':defending?'Chọn nước tránh bẫy theo bài học.':kind==='full'?'Tái hiện cả hai bên trong ví dụ.':'Đi theo biến đã học. Chọn quân rồi chọn ô đích hoặc kéo thả quân.'
+ let goal=drill.parent?'Nhớ lại nước trong bài ở lượt '+(at+1)+'. Bài ôn nhanh này không đổi lịch ôn trọn bài.':fork&&!test?'Đang tái hiện biến. Bài đi '+moves[pos]+', còn Stockfish ưu tiên '+fork[1][0]+'. Bạn có thể so hai cách trong phần Bẫy & lỗi.':kind==='points'?'Mốc '+(drill.idx+1)+' · '+(pos?'Sau '+notation(pos-1,last.san):'Thế xuất phát')+'. Hãy nhớ lại nước tiếp theo trong bài.':kind.startsWith('predict_')?'Tự tìm nước trong ví dụ. Thử nhớ quân nào cần bảo vệ hoặc mục tiêu nào đang bị đánh.':kind.startsWith('respond')?reaction(l).note:real?(kind.startsWith('punish')?'Khai thác lỗi vừa xảy ra.':'Tìm cách phòng ngừa.')+' Đi theo ví dụ Stockfish đã phân tích.':kind.startsWith('judge')?'Tìm nước theo bài học. '+milestones(l).quiz.title+'.':kind.startsWith('find')?'Tìm một nước tốt trong thư viện. Bài chấp nhận cả các phương án được đánh giá gần tương đương.':kind==='sacrifice'?'Tìm chuỗi thí quân đoạt hậu trong bài. Hãy tính cả nước đáp của đối thủ.':kind==='attack'?'Khai thác sai lầm của đối thủ.':defending?'Chọn nước tránh bẫy theo bài học.':kind==='full'?'Tái hiện cả hai bên trong ví dụ.':'Đi theo biến đã học. Chọn quân rồi chọn ô đích hoặc kéo thả quân.'
  if(reply&&!drill.parent&&!done){
   goal=bot?'Đợi phản ứng của đối thủ.':notation(pos-1,last.san)+' · '+(test?'Tự tìm nước đáp trong biến đã học.':why(game,last,{...l,trap:true},moves,pos))
  }
  let outcome=done?mem.log[l.i+'-'+kind]:null
- let partner=l.trap?trapList():currentGroup().filter(x=>allowed(x,preferences().level)).sort(compare(preferences().sort));if(!partner.length)partner=[l]
+ let partner=kind==='sacrifice'?puzzles.filter(a=>queenIndex[a.tid]):l.trap?trapList():currentGroup().filter(x=>allowed(x,preferences().level)).sort(compare(preferences().sort));if(!partner.length)partner=[l]
  let nextItem=partner[(partner.indexOf(l)+1)%partner.length]
  return `<div class="training"><div class="movetitle"><strong>${drill.parent?'Sửa lỗi':test?'Kiểm tra':'Luyện tập'} · ${label(kind)}</strong><span>${completed} / ${total}</span></div><progress value="${completed}" max="${total}"></progress>
  <h2>${done?feedback:bot?'Máy đang đi…':'Lượt '+sides[game.turn()]}</h2>
@@ -1230,7 +1281,12 @@ function modal(title,html,wide=false){
  dlg.querySelector('.body').scrollTop=0
 }
 function close(){if(dlg.open)dlg.close();dlg.innerHTML=''}
-const preferences=()=>({sort:mem.sort||'best',level:Number(mem.level)||0})
+// The topic has independent controls so opening a puzzle preserves catalog filters.
+const topicFilter={sort:'best',level:0}
+function preferences(){
+ if(dlg.open&&dlg.classList.contains('queenView'))return topicFilter
+ return {sort:mem.sort||'best',level:Number(mem.level)||0}
+}
 const levelBadge=(a,lv=a.lv)=>'<span class="grade g'+lv+'">'+levels[lv]+'</span>'
 const frequency=n=>n?num(n)+' ván':'Chưa gặp trong mẫu'
 const netOrder=()=>preferences().sort==='online'
@@ -1246,7 +1302,10 @@ function selectors(tactics=false,compact=false){
  return '<div class="optionsbar '+(compact?'compact':'')+'">'+(compact?'<select class="levelpick" aria-label="Trình độ">'+levels.map((t,j)=>'<option value="'+j+'" '+(level===j?'selected':'')+'>'+t+'</option>').join('')+'</select>':'<div class="levelrow">'+levels.map((t,j)=>btn('lv:'+j,t,'lv '+(level===j?'selected':'')+' lvl'+j)).join('')+'</div>')+'<select aria-label="Sắp xếp" class="sortpick">'+[['best','Đề xuất'],['popular',tactics?'Phổ biến · biến gốc TWIC':'Phổ biến nhất · TWIC'],['online',tactics?'Hay mắc · online':'Phổ biến · online'],['level','Trình độ tăng dần'],['abc','Tên A–Z']].map(([v,t])=>'<option value="'+v+'" '+(sort===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'
 }
 function bindSelectors(root,cb){
- const set=(k,v)=>{mem[k]=v;save();root.querySelectorAll('.lv').forEach((x,i)=>x.classList.toggle('selected',i===preferences().level));cb()}
+ const set=(k,v)=>{
+  if(preferences()===topicFilter)topicFilter[k]=v
+  else{mem[k]=v;save()}
+  root.querySelectorAll('.lv').forEach((x,i)=>x.classList.toggle('selected',i===preferences().level));cb()}
  root.querySelector('.sortpick').onchange=e=>set('sort',e.target.value)
  root.querySelectorAll('.lv').forEach((x,i)=>x.onclick=()=>set('level',i))
  const select=root.querySelector('.levelpick')
@@ -1259,17 +1318,18 @@ function installSymbols(){
 }
 installSymbols()
 const diagramCache=new Map()
-function diagram(a){
- if(diagramCache.has(a.i))return diagramCache.get(a.i)
- const img=tinyBoard(nodes[a.route.at(-1)][0],nodes[a.route.at(-2)][0],a.pgn)
- diagramCache.set(a.i,img);return img
+function diagram(a,reverse=false){
+ const key=reverse?~a.i:a.i
+ if(diagramCache.has(key))return diagramCache.get(key)
+ const img=tinyBoard(nodes[a.route.at(-1)][0],nodes[a.route.at(-2)][0],a.pgn,reverse)
+ diagramCache.set(key,img);return img
 }
-function tinyBoard(fen,previous,label){
+function tinyBoard(fen,previous,label,reverse=false){
  const sqs=k=>k.split(' ')[0].replaceAll('/','').replace(/[1-8]/g,d=>'.'.repeat(+d))
  const current=sqs(fen),prev=sqs(previous)
  let img='<svg viewBox="0 0 80 80" class="openingIcon" role="img" aria-label="'+E(label)+'"><rect width="80" height="80" fill="url(#checks)"/>'
  for(let j=0;j<64;j++){
- const p=current[j],x=j%8*10,y=(j>>3)*10
+ const p=current[j],place=reverse?63-j:j,x=place%8*10,y=(place>>3)*10
  if(p!==prev[j])img+='<rect x="'+x+'" y="'+y+'" width="10" height="10" fill="#dfec60"/>'
  if(p!=='.')img+='<use x="'+(x-.6)+'" y="'+(y-.6)+'" width="11.2" height="11.2" href="#tiny'+(p===p.toUpperCase()?'w':'b')+p.toUpperCase()+'"/>'
  }
@@ -1310,67 +1370,181 @@ function branchRows(el,id,q='',description=''){
  el.innerHTML=html;el.scrollTop=0
  return xs.length
 }
-function matches(a,query){
- let q=norm(query)
- return !q||a.search.includes(q)||q.split(' ').every(w=>a.search.split(' ').some(t=>t.startsWith(w)))
+function matchQuery(query){
+ const q=norm(query),terms=q.split(' ')
+ return a=>!q||a.search.includes(q)||terms.every(w=>a.search.startsWith(w)||a.search.includes(' '+w))
 }
-function item(a,compact){
- const tr=a.trap,desc=tr?a.title+' · '+lines[tr[0]].sub:a.pgn
- const meta=tr?netOrder()?'Nước lỗi · '+frequency(a.net):'Biến gốc · '+frequency(a.freq):freqLabel(a)+' · '+a.origin
- return '<div class="entry '+(a===l?'current':'')+'">'+btn('load:'+a.i,'<div><strong>'+(!tr&&(!compact||l.family!==a.family)?E(a.title)+' · ':'')+E(a.sub)+'</strong><small>'+a.eco+' · '+E(desc)+'</small><small class="entrymeta">'+levelBadge(a)+E(meta)+(a.loss>120&&!tr?' · Cần thận trọng':'')+'</small></div>'+(compact?icon(ChevronRight,16):''),'entrymain')+(compact?'':bookmark(a.i))+'</div>'
+const matches=(a,query)=>matchQuery(query)(a)
+function item(a,compact,featured=false){
+ const tr=a.trap,q=queenIndex[a.tid],desc=q?a.title+' · '+sides[q.side]+' thí '+q.piece.toLowerCase().replace(' + ',' và '):tr?a.title+' · '+lines[tr[0]].sub:a.pgn
+ const meta=q&&!netOrder()?q.motif:tr?netOrder()?'Nước lỗi · '+frequency(a.net):'Biến gốc · '+frequency(a.freq):freqLabel(a)+' · '+a.origin
+ return '<div class="entry '+(a===l?'current':'')+'">'+btn('load:'+a.i,'<div><strong>'+(!tr&&(!compact||l.family!==a.family)?E(a.title)+' · ':'')+E(a.sub)+'</strong><small>'+a.eco+' · '+E(desc)+'</small><small class="entrymeta">'+levelBadge(a)+E(meta)+(a.loss>120&&!tr?' · Cần thận trọng':'')+'</small></div>'+(compact?icon(ChevronRight,16):''),'entrymain')+(featured?btn('solvefrom:'+a.i,icon(Target,15)+'Tự giải','chip sacQuiz'):'')+(compact?'':bookmark(a.i))+'</div>'
 }
-function populate(el,arr,query='',compact=false,ignore=false){
- let result=arr.filter(a=>(ignore||allowed(a,preferences().level))&&(!query||matches(a,query))).sort(compare(preferences().sort))
- let idx=0,pageSize=arr.length<=traps.length?traps.length:35
+function populate(el,arr,query='',compact=false,ignore=false,featured=false){
+ const {level,sort}=preferences(),match=matchQuery(query)
+ let result=arr.filter(a=>(ignore||allowed(a,level))&&match(a)).sort(compare(sort))
+ if(featured&&sort==='best')result.sort((a,b)=>(b.tid===70)-(a.tid===70)||a.lv-b.lv||b.net-a.net)
+ let idx=0,pageSize=result.every(a=>a.trap)?result.length:35
  el.innerHTML=result.length?'':'<div class="empty">Không có bài phù hợp. Thử bỏ bộ lọc hoặc tìm bằng mã ECO.</div>'
  el.scrollTop=0
  function more(){
   el.querySelector('.more')?.remove()
-  el.insertAdjacentHTML('beforeend',result.slice(idx,idx+pageSize).map(a=>item(a,compact)).join(''))
+  el.insertAdjacentHTML('beforeend',result.slice(idx,idx+pageSize).map(a=>item(a,compact,featured)).join(''))
   idx+=pageSize
   if(idx<result.length){el.insertAdjacentHTML('beforeend',btn('more','Xem thêm · Còn '+num(result.length-idx),'soft more'));el.querySelector('.more').onclick=more}
  }
  more();return result.length
 }
-function library(mode='library',family=''){
- const trapsMode=mode==='traps',saved=mode==='saved',list=trapsMode?puzzles:saved?mem.book.map(byId).filter(Boolean):lines
+// The index retains the original row IDs for bookmarks, drills and transpositions.
+let catalog
+function catalogIndex(){
+ if(catalog)return catalog
+ const byFirst=new Map(),replies=new Map()
+ for(const a of lines){
+  const [first,next]=a.moves
+  if(!byFirst.has(first)){byFirst.set(first,[]);replies.set(first,new Map())}
+  byFirst.get(first).push(a)
+  const counts=replies.get(first)
+  if(next)counts.set(next,(counts.get(next)||0)+1)
+ }
+ for(const [m,freq] of replies)replies.set(m,[...freq.keys()].sort((a,b)=>freq.get(b)-freq.get(a)))
+ const choices=[...byFirst.keys()].sort((a,b)=>byFirst.get(b).length-byFirst.get(a).length)
+ const families=groups.map(g=>({...g,tactics:trapsFor(g.f)}))
+ catalog={choices,byFirst,replies,families}
+ return catalog
+}
+function browseControls(){
+ const {choices,replies}=catalogIndex()
+ const black=mem.side==='b',mode=mem.browse||'side'
+ const button=(name,text,on)=>btn(name,text,'browsePick'+(on?' on':'')).replace('<button ','<button aria-pressed="'+on+'" ')
+ const head='<div class="browseTabs">'+[['side',Grid2X2,'Theo màu quân'],['level',GraduationCap,'Theo trình độ'],['popular',Flame,'Phổ biến nhất']].map(([k,i,t])=>button('browse:'+k,icon(i,17)+t,k===mode)).join('')+'</div>'
+ if(mode==='level')return head+'<div class="browseTools roadmap">'+icon(Route,18)+'<span>'+['Học từ cơ bản đến nâng cao','Nắm trung tâm, phát triển quân và nhập thành','Chọn kế hoạch theo cách đối thủ đáp','So sánh biến khó và chuyển sang trung cuộc'][mem.level||0]+'</span>'+btn('courses','Lộ trình '+icon(ChevronRight,15),'chip')+'</div>'
+ if(mode==='popular')return head+'<div class="browseTools sources">'+['popular','online'].map((k,j)=>button('source:'+k,j?'Online · '+num(online.sample):'Giải đấu · '+num(sample),mem.sort===k)).join('')+'</div>'
+ const first=mem.firstMove||'',respond=mem.replyMove||''
+ const menu=(key,label,values,current)=>'<select id="'+key+'" aria-label="'+label+'"><option value="">'+label+'</option>'+values.map(s=>'<option '+(current===s?'selected':'')+' value="'+s+'">'+(key==='firstMove'?'1. ':'1…')+s+'</option>').join('')+'</select>'
+ const repliesHere=first?replies.get(first):[]
+ return head+'<div class="browseTools">'+['w','b'].map((k,j)=>button('side:'+k,'<i class="pieceDot '+k+'"></i>'+sides[k],j===Number(black))).join('')+
+ menu('firstMove',black?'Đối thủ mở đầu':'Nước mở đầu',choices,first)+(first?menu('replyMove',black?'Bạn đáp':'Đối thủ đáp',repliesHere,respond):'')+'</div>'
+}
+function library(mode='library',family='',scoped=false){
+ const trapsMode=mode==='traps',saved=mode==='saved',home=!trapsMode&&!saved&&!family
+ const list=trapsMode?puzzles:saved?mem.book.map(byId).filter(Boolean):lines
  let filter=trapsMode||saved?'all':family?'fam':'group'
- let opts=trapsMode?[['all','Tất cả bẫy'],['mate','Chiếu hết'],['here','Cùng khai cuộc']]:saved?[['all','Tất cả'],['books','Khai cuộc'],['t','Bẫy']]:family?[['fam','Các biến'],['here','Bẫy liên quan'],['group','Về thư viện']]:[['group','Theo nhóm'],['all','Tất cả biến'],['position','Thế trên bàn'],['A','A'],['B','B'],['C','C'],['D','D'],['E','E']]
+ const opts=trapsMode?[['all','Tất cả bẫy'],['queen','Thí quân đoạt hậu'],['mate','Chiếu hết'],['here','Cùng khai cuộc']]:saved?[['all','Tất cả'],['books','Khai cuộc'],['t','Bẫy']]:family?[['group','‹ Thư viện'],['fam','Các biến'],['here','Bẫy liên quan']]:[['group','Theo nhóm'],['all','Tất cả biến'],['position','Thế trên bàn']]
  modal(trapsMode?'Kho bẫy khai cuộc':saved?'Đã lưu':family?vietnam(family):'Thư viện khai cuộc',`
+ ${home?'<div class="browse"></div>':''}
  <div class="field">${icon(Search,19)}<input aria-label="Tìm kiếm" placeholder="${trapsMode?'Tên bẫy, khai cuộc, mã ECO...':'Tên, ECO, dãy nước đi, PGN hoặc FEN…'}" id="q" autocomplete="off">${ib('clear',X,'Xóa tìm kiếm','clear',16)}</div>
  ${selectors(trapsMode)}
- <div class="filters" id="filt">${opts.map(([k,t])=>btn('filter:'+k,t,'chip')).join('')}${trapsMode?btn('errors','Lỗi thực chiến · '+num(Object.keys(online.cases).length),'chip incidentChip'):''}</div>
+ <div class="filters" id="filt">${opts.map(([k,t])=>btn('filter:'+k,(k==='queen'?icon(Swords,15):'')+t,'chip')).join('')}${trapsMode?btn('errors','Lỗi thực chiến · '+num(Object.keys(online.cases).length),'chip incidentChip'):''}${home?'<select class="ecoSelect" aria-label="Nhóm ECO"><option value="group">ECO</option>'+[...'ABCDE'].map(c=>'<option>'+c+'</option>').join('')+'</select>':''}</div>
  <div class="rbar"><div class="resultcount"></div>${ib('method',CircleHelp,'Cách xếp hạng và nguồn','',17)}</div><div class="results"></div>`,true)
+ dlg.classList.add('libraryView')
+ const res=$('.results'),qField=$('#q'),sorter=dlg.querySelector('.sortpick'),browse=dlg.querySelector('.browse')
+ const scope=()=> (home||scoped)&&(mem.browse||'side')==='side'&&mem.firstMove
+ const fits=a=>!scope()||a.moves[0]===mem.firstMove&&(!mem.replyMove||a.moves[1]===mem.replyMove)
+ function sync(){
+  if(!browse)return
+  browse.innerHTML=browseControls()
+  sorter.value=preferences().sort
+  sorter.hidden=mem.browse==='popular'
+  dlg.querySelectorAll('.lv').forEach((b,i)=>b.classList.toggle('selected',i===preferences().level))
+ }
  function update(){
- const q=$('#q').value.trim(),res=$('.results'),pref=preferences()
- $('.clear').style.visibility=q?'visible':'hidden'
- dlg.querySelectorAll('.chip').forEach(b=>b.classList.toggle('picked',b.dataset.a==='filter:'+filter))
- const read=!saved&&!trapsMode?analyzeInput(q):null
- if(read||filter==='position'){
-  if(read?.err){res.innerHTML='<div class="empty">'+read.err+'</div>';$('.resultcount').textContent='Nhận diện thế cờ';return}
-  const id=read?read.id:position(game)
-  const n=branchRows(res,id,read?'':q,read?.description||'Thế hiện tại')
-  $('.resultcount').textContent='Tìm theo vị trí · '+n+' nước tiếp theo'
-  return
+  const q=qField.value.trim(),counter=$('.resultcount')
+  $('.clear').style.visibility=q?'visible':'hidden'
+  dlg.querySelectorAll('#filt .chip').forEach(b=>b.classList.toggle('picked',b.dataset.a==='filter:'+filter))
+  dlg.classList.toggle('queenView',filter==='queen')
+  const pref=preferences()
+  if(trapsMode){
+   sorter.value=pref.sort
+   dlg.querySelectorAll('.lv').forEach((b,i)=>b.classList.toggle('selected',i===pref.level))
+  }
+  if(home)dlg.querySelector('.ecoSelect').value=filter.length===1?filter:'group'
+  const read=!saved&&!trapsMode?analyzeInput(q):null
+  if(read||filter==='position'){
+   if(read?.err){res.innerHTML='<div class="empty">'+read.err+'</div>';counter.textContent='Nhận diện thế cờ';return}
+   const n=branchRows(res,read?read.id:position(game),read?'':q,read?.description||'Thế hiện tại')
+   counter.textContent='Tìm theo vị trí · '+n+' nước tiếp theo'
+   return
+  }
+  if(filter==='group'&&!q){
+   const pool=scope()?catalogIndex().byFirst.get(mem.firstMove):lines
+   const eligible=x=>allowed(x,pref.level)&&fits(x)
+   const gs=[]
+   for(const g of catalogIndex().families){
+    const rows=g.list.filter(eligible)
+    if(!rows.length)continue
+    const a=eligible(g.a)?g.a:rows.reduce((x,y)=>x.score>=y.score?x:y)
+    const count=g.tactics.filter(eligible).length
+    const defense=mem.browse!=='level'&&mem.side==='b'&&pref.sort==='best'&&/Defense|Gambit Declined/.test(g.f)
+   const bonus=defense?75:0
+    gs.push({...g,a,total:rows.length,count,score:g.score+bonus})
+   }
+   const order=mem.browse==='level'&&!pref.level&&pref.sort==='best'?'level':pref.sort
+   gs.sort(compare(order))
+   res.innerHTML=gs.length?'<div class="groups"></div>':'<div class="empty">Không có nhóm phù hợp. Hãy đổi nước đi hoặc chọn tất cả trình độ.</div>'
+   let page=0
+   function more(){
+    res.querySelector('.more')?.remove()
+    res.querySelector('.groups').insertAdjacentHTML('beforeend',gs.slice(page,page+12).map(g=>btn('group:'+g.idx,diagram(g.a,mem.side==='b'&&(mem.browse||'side')==='side')+'<div><b>'+E(g.title)+'</b><small>'+E(g.f)+'</small><small class="entrymeta">'+levelBadge(g,pref.level||g.lv)+'<span>'+num(g.total)+' biến · '+g.count+' bẫy</span></small>'+(pref.sort==='popular'||pref.sort==='online'?'<small class="gameCount">'+freqLabel(g)+'</small>':'')+'</div>'+icon(ChevronRight,17),'group',g.a.pgn)).join(''))
+    page+=12
+    if(page<gs.length){res.insertAdjacentHTML('beforeend',btn('more','Xem thêm · Còn '+num(gs.length-page)+' nhóm','soft more'));res.querySelector('.more').onclick=more}
+   }
+   if(gs.length)more()
+   counter.textContent=num(pool.filter(eligible).length)+' biến · '+gs.length+' nhóm'+(pref.sort==='popular'||pref.sort==='online'?' · '+sampleLabel():'')
+   res.scrollTop=0;return
+  }
+  let subset=filter==='fam'?group(family):filter==='here'?trapsFor(family||l.family):filter==='queen'?puzzles.filter(p=>queenIndex[p.tid]):filter==='mate'?puzzles.filter(p=>p.moves.at(-1).endsWith('#')):filter==='books'?list.filter(a=>!a.trap):filter==='t'?list.filter(a=>a.trap):filter.length===1?lines.filter(a=>a.eco[0]===filter):list
+  if(scope()&&mode!=='search')subset=subset.filter(fits)
+  const n=populate(res,subset,q,false,false,filter==='queen')
+  counter.textContent=num(n)+(filter==='queen'?' bài · Thí quân đoạt hậu':' kết quả'+(filter==='here'||trapsMode?(netOrder()?' · Nước lỗi trong mẫu online':' · Biến gốc trong TWIC'):' · '+sampleLabel()))
+  if(!n&&!q&&!pref.level&&(filter==='here'||trapsMode))res.innerHTML='<div class="empty">Chưa có bẫy được biên soạn cho nhóm này.<br><br>'+btn('traps','Mở kho bẫy','soft')+'</div>'
+  if(saved&&!n&&!mem.book.length)res.innerHTML='<div class="empty">Nhấn biểu tượng đánh dấu trên bài học để lưu vào đây.</div>'
  }
- if(filter==='group'&&!q){
-  const gs=groups.map(g=>({...g,total:g.list.filter(x=>allowed(x,pref.level)).length})).filter(g=>g.total).sort(compare(pref.sort))
-  res.innerHTML='<div class="groups">'+gs.map(g=>btn('group:'+g.idx,diagram(g.a)+'<div><b>'+E(g.title)+'</b><small>'+E(g.f)+' · '+num(g.total)+' dòng</small><small class="entrymeta">'+levelBadge(g,pref.level||g.lv)+freqLabel(g)+'</small></div>'+icon(ChevronRight,17),'group',g.a.pgn)).join('')+'</div>'
-  $('.resultcount').textContent=num(lines.filter(a=>allowed(a,pref.level)).length)+' dòng · '+gs.length+' nhóm · '+sampleLabel()
-  res.scrollTop=0;return
+ if(home){
+  browse.onclick=e=>{
+   const key=e.target.closest('button')?.dataset.a
+   if(!key)return
+   const [k,v]=key.split(':')
+   if(k==='browse'){
+    const prev=mem.browse||'side'
+    mem.views??={}
+    mem.views[prev]={level:mem.level||0,sort:mem.sort||'best'}
+    mem.browse=v;mem.sort=v==='popular'?mem.source||'popular':mem.views[v]?.sort||'best'
+    mem.level=mem.views[v]?.level||0;filter='group';qField.value=''
+   }else if(k==='source'){mem.sort=mem.source=v}
+   else if(k==='side'){mem.side=v;filter='group';qField.value=''}
+   else return
+   save();sync();update()
+  }
+  browse.onchange=e=>{
+   if(!['firstMove','replyMove'].includes(e.target.id))return
+   mem[e.target.id]=e.target.value
+   if(e.target.id==='firstMove')mem.replyMove=''
+   qField.value='';filter='group';save();sync();update()
+  }
+  dlg.querySelector('.ecoSelect').onchange=e=>{filter=e.target.value;qField.value='';update()}
+  if(mem.browse==='popular')mem.sort=mem.source||'popular'
  }
- let subset=filter==='fam'?group(family):filter==='here'?trapsFor(family||l.family):filter==='mate'?puzzles.filter(p=>p.moves.at(-1).endsWith('#')):filter==='books'?list.filter(a=>!a.trap):filter==='t'?list.filter(a=>a.trap):filter.length===1?lines.filter(a=>a.eco[0]===filter):list
- let n=populate(res,subset,q)
- $('.resultcount').textContent=num(n)+' kết quả'+(filter==='here'||trapsMode?(netOrder()?' · Nước lỗi trong mẫu online':' · Biến gốc trong TWIC'):' · '+sampleLabel())
- if(!n&&!q&&!pref.level&&(filter==='here'||trapsMode))res.innerHTML='<div class="empty">Chưa có bẫy được biên soạn cho nhóm này.<br><br>'+btn('traps','Mở kho bẫy','soft')+'</div>'
- if(saved&&!n&&!mem.book.length)res.innerHTML='<div class="empty">Nhấn biểu tượng đánh dấu trên bài học để lưu vào đây.</div>'
+ res.onclick=e=>{
+  const a=e.target.closest('button')?.dataset.a
+  if(a?.startsWith('group:')){e.stopPropagation();return library('library',sorted[+a.split(':')[1]],true)}
+  if(a?.startsWith('load:')&&(home||scoped)&&mem.side==='b'&&(mem.browse||'side')==='side'){
+   e.stopPropagation();load(byId(a.split(':')[1]));flip=true;draw()
+  }
  }
- $('#q').oninput=update;$('.clear').onclick=()=>{$('#q').value='';update();$('#q').focus()}
- $('#filt').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.a.startsWith('filter:'))return;filter=b.dataset.a.split(':')[1];if(filter==='group'){$('#q').value='';if(family)return library()}if(filter==='position')$('#q').value='';update()}
- bindSelectors(dlg,update)
- update();if(mode==='search')$('#q').focus()
+ qField.oninput=update;$('.clear').onclick=()=>{qField.value='';update();qField.focus()}
+ $('#filt').onclick=e=>{
+  const choice=e.target.closest('button')?.dataset.a
+  if(!choice?.startsWith('filter:'))return
+  filter=choice.split(':')[1]
+  if(['group','position','queen'].includes(filter))qField.value=''
+  if(filter==='group'&&family)return library()
+  if(filter==='queen')Object.assign(topicFilter,{sort:'best',level:0})
+  update()
+ }
+ bindSelectors(dlg,()=>{sync();update()})
+ sync();update();if(mode==='search')qField.focus()
 }
-
 function donate(){
  modal('Ủng hộ QuanDepTrai', '<div class="donateContent"><p>Nếu QuanDepTrai giúp bạn học cờ, bạn có thể ủng hộ để mình tiếp tục phát triển trang.</p><div class="donateCard"><img src="'+DONATE_IMAGE+'" width="1013" height="1107" alt="Mã QR MoMo nhận ủng hộ của KIEU HOANG QUAN"></div><strong>MoMo · KIEU HOANG QUAN</strong><p>Quét bằng MoMo hoặc ứng dụng ngân hàng hỗ trợ VietQR.</p><a class="donateDownload" href="'+DONATE_IMAGE+'" download="QuanDepTrai-MoMo.png">Lưu ảnh QR</a></div>')
 }
@@ -1378,7 +1552,7 @@ function settings(){
  modal('Cài đặt bàn cờ',`<h3>Màu bàn cờ</h3><div class="choices">${['Xanh lá','Gỗ','Xanh lam'].map((t,j)=>btn('theme:'+j,'<i class="swatch theme'+j+'"></i>'+t,'option '+(mem.theme===j?'picked':''))).join('')}</div>
  <h3>Tốc độ tự phát</h3><div class="choices">${[[2600,'Chậm'],[1700,'Vừa'],[900,'Nhanh']].map(([k,t])=>btn('speed:'+k,t,'option '+(mem.speed===k?'picked':''))).join('')}</div>
  ${[['coords','Hiện tọa độ'],['arrows','Mũi tên minh họa'],['grading','Tự chấm nước đi bằng Stockfish']].map(([k,t])=>btn('toggle:'+k,t+'<span class="toggle '+(mem[k]?'on':'')+'"></span>','pref')).join('')}
- ${btn('close','Xong','primary')}<p class="buildInfo">QuanDepTrai 7.2</p>`)
+ ${btn('close','Xong','primary')}<p class="buildInfo">QuanDepTrai 8.0</p>`)
 }
 function help(){
  modal('Hướng dẫn sử dụng',`<article><h3>1. Chọn khai cuộc</h3><p>Mở Lộ trình để chọn trong ${chapters.length} bài có chú giải ở các thời điểm then chốt. Dùng ô tìm kiếm hoặc phím / để tìm tên tiếng Việt, tên quốc tế, mã ECO hoặc dãy nước. Dán PGN hoặc FEN để nhận diện thế cờ. Mở “Các biến” → “Từ thế này” để xem các nước tiếp theo, kể cả qua chuyển vị. Khi chọn nhánh, trang mở thứ tự chuẩn của dòng đó.</p>
@@ -1546,6 +1720,12 @@ function guide(){
  let text='<div class="jumpbar">'+sections.map(([k,t],i)=>btn('section:'+k,t,'chip'+(!i?' picked':''))).join('')+'</div><article><div class="overview anchor" id="sec-plan">'+diagram(a)+'<div><b>'+E(l.title)+'</b><small>'+E(l.sub)+'</small><small>'+levelBadge(l)+a.eco+' · '+frequency(a.freq)+' TWIC</small></div></div>'
  text+='<h3>'+(l.trap?'Cơ chế của bẫy':ch?E(ch.title):'Kế hoạch')+'</h3><p>'+E(l.trap?l.trap[5]:ch?.plan||targetText(a))+'</p>'
  if(l.trap){
+  const extra=queenLessons?.[l.tid]
+  if(extra){
+   const [before,after,safe,won]=extra.scores
+   const score=n=>(n>0?'+':'')+(n/100).toFixed(2).replace('.',',')
+   text+='<h3>Thí quân đoạt hậu</h3><p>'+E(queenIndex[l.tid].motif)+' · '+sides[queenIndex[l.tid].side]+' thí '+queenIndex[l.tid].piece.toLowerCase().replace(' + ',' và ')+'.</p><p>'+E(extra.note)+'</p>'+btn('sacbranch',icon(GitFork,16)+'Thử '+notation(extra.at,extra.alt[0]),'soft wide')+'<p class="muted">Stockfish 19 Lite · 360.000 nút mỗi thế · Điểm theo bên thí quân. Trước sai lầm '+score(before)+', sau sai lầm '+score(after)+', nếu tránh '+score(safe)+', sau chuỗi đoạt hậu '+score(won)+'. Điểm trực tiếp trong Phân tích luôn theo phía Trắng.</p>'
+  }
   const [total,wrong,hit]=online.traps[l.tid],trace=online.mateTrace?.[l.tid]
   text+='<h3 class="anchor" id="sec-issues">Phòng tránh</h3><p>Thay vì '+notation(l.trap[1],l.trap[2][l.trap[1]])+', tập thử '+l.trap[3][0]+'. '+E(l.trap[6])+' Một số thế đã kém trước sai lầm. Tránh đòn chưa chắc giúp cân bằng lại.</p>'+btn('alternative',icon(defending?Swords:ShieldCheck,16)+(defending?'Xem diễn biến bẫy':'Xem nước tránh bẫy'),'soft wide')+'<p>Học đến 17 lượt tính từ chỗ rẽ. Đoạn nối của Stockfish 19 Lite là một phương án minh họa, tính lại sau mỗi hai lượt ở mức 165.000 nút. Chọn Luyện tập → Tránh bẫy để tự đi cả nhánh phòng thủ.</p><h3>Thực tế chơi online</h3><p>'+(total?'Có '+num(total)+' ván đi tới đây theo đúng thứ tự trong bài và có nước tiếp theo. Trong đó '+num(wrong)+' ván đi '+l.trap[2][l.trap[1]]+' và '+num(hit)+' ván còn được đáp bằng '+l.trap[2][l.trap[1]+1]+'.':'Chưa thấy đúng dãy nước dẫn đến quyết định này trong mẫu.')+(trace!=null?(trace?' Có '+num(trace)+' ván đi hết đúng chuỗi tới chiếu hết.':' Đây là bẫy minh họa. Mẫu chưa ghi nhận chuỗi chiếu hết này.'):'')+' Mẫu có '+num(online.sample)+' ván.</p>'
  }else{
@@ -1562,7 +1742,7 @@ function guide(){
   if(tactical.length)text+='<h3>Bẫy liên quan</h3>'+tactical.map(x=>btn('load:'+x.i,icon(Swords,16)+E(x.sub)+icon(ChevronRight,15),'route')).join('')
   text+=btn('errors',icon(Swords,17)+'Tìm lỗi thực chiến','soft wide')+'</section>'
  }
- text+='<section id="sec-refs" class="anchor"><h3>Bài học và video liên quan</h3><div class="refs">'+(ch?citation('Chess.com · '+ch.title,'https://www.chess.com/openings/'+ch.slug):'')+resources(l).map(([name,url])=>citation(name,url)).join('')+'</div><p class="muted">Các liên kết mở khi có mạng. Một số bài trên Chess.com yêu cầu tài khoản hoặc gói học.</p><h3>Nguồn của biến gốc</h3>'+(!l.trap?originDetails(l):'')+'<p>'+citation(a.origin,dataLink(a))+' · '+E(a.pgn)+'</p><p>'+frequency(a.freq)+' trong mẫu '+num(sample)+' ván '+citation('TWIC','https://theweekinchess.com/twic')+'. '+frequency(a.net)+' trong mẫu '+num(online.sample)+' ván '+citation('online','https://database.lichess.org/')+'.</p></section></article>'
+ text+='<section id="sec-refs" class="anchor"><h3>Bài học và video liên quan</h3><div class="refs">'+(ch?citation('Chess.com · '+ch.title,'https://www.chess.com/openings/'+ch.slug):'')+queenSources()+resources(l).map(([name,url])=>citation(name,url)).join('')+'</div><p class="muted">Các liên kết mở khi có mạng. Một số bài trên Chess.com yêu cầu tài khoản hoặc gói học.</p><h3>Nguồn của biến gốc</h3>'+(!l.trap?originDetails(l):'')+'<p>'+citation(a.origin,dataLink(a))+' · '+E(a.pgn)+'</p><p>'+frequency(a.freq)+' trong mẫu '+num(sample)+' ván '+citation('TWIC','https://theweekinchess.com/twic')+'. '+frequency(a.net)+' trong mẫu '+num(online.sample)+' ván '+citation('online','https://database.lichess.org/')+'.</p></section></article>'
  modal('Kế hoạch và nguồn học',text+btn('train',icon(Target,18)+'Luyện ngay','primary'))
  const container=dlg.querySelector('.body')
  container.onscroll=()=>{
@@ -1585,6 +1765,11 @@ function info(){
 
 function profile(){modal('Hồ sơ của bạn',`<div class="person"><span class="avatar"></span><div><b>Kỳ thủ</b><small>Lưu trên trình duyệt này</small></div></div>${[['donate',Heart,'Donate'],['saved',Bookmark,'Đã lưu ('+mem.book.length+')'],['settings',Settings,'Cài đặt bàn cờ'],['help',CircleHelp,'Hướng dẫn sử dụng'],['info',Info,'Dữ liệu và nguồn']].map(([a,i,t])=>btn(a,icon(i)+t,'route')).join('')}`)}
 function run(a,b,c){
+ if(a==='solvefrom'){load(byId(b));return start('sacrifice',true)}
+ if(a==='sacsolve')return start('sacrifice',true)
+ if(a==='sacavoid')return start('avoid',true)
+ if(a==='sacbranch')return queenBranch()
+ if(a==='guide'&&queenIndex[l.tid]&&!queenLessons){whenLoaded(()=>loadQueenLessons().catch(()=>null),guide);return}
  if(pairHandler(a,b))return
  if(handleResearch(a,b))return
  if(handleChoices(a,b))return
@@ -1723,3 +1908,4 @@ document.addEventListener('keydown',e=>{
  if(a&&!(e.key===' '&&e.target.closest('button'))){e.preventDefault();run(a)}
 })
 rebuild();render()
+preloadLesson()

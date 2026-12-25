@@ -1,3 +1,4 @@
+import queenIndex from './queen-index.json'
 import decisions from './decisions.json'
 import online from './online.json'
 import {lines, families, sorted, norm, vietnam} from './lessons'
@@ -15,7 +16,7 @@ const intro=['Italian Game','London System',queen,'Scotch Game','Caro-Kann Defen
 const preferred=['Italian Game',queen,'London System','Caro-Kann Defense','Sicilian Defense','Ruy Lopez','French Defense','Scotch Game','English Opening','Slav Defense',"King's Indian Defense",'Vienna Game','Four Knights Game','Scandinavian Defense','Nimzo-Indian Defense']
 const expert=['Grünfeld Defense','Neo-Grünfeld Defense','Semi-Slav Defense','Benoni Defense','Catalan Opening',"King's Indian Defense",'Nimzo-Indian Defense','Benko Gambit Accepted']
 const trapLevels=[1,2,1,1,2,2,2,2,1,1,1,2,2,2,3,2,2,1,1,2,1,1,3,1,1,2,3,2,3,2]
-export function trapLevel(i){return [46,49,57,58,60,64,65,67,69].includes(i)?1:[47,52,56,62,66].includes(i)?3:trapLevels[i]||([32,33,39,41,42,44].includes(i)?3:2)}
+export function trapLevel(i){if(queenIndex[i])return queenIndex[i].lv;return [46,49,57,58,60,64,65,67,69].includes(i)?1:[47,52,56,62,66].includes(i)?3:trapLevels[i]||([32,33,39,41,42,44].includes(i)?3:2)}
 export function baseLevel(f){return intro.includes(f)?1:expert.includes(f)?3:2}
 export const starts=new Map(nodes.map(([key],i)=>[key,i]))
 export const index=new Map()

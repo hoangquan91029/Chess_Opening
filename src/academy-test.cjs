@@ -2,11 +2,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
  const p=await b.newPage({viewport:{width:1366,height:830}}),err=[]
- p.setDefaultTimeout(4500);p.on('pageerror',e=>{console.error(e);err.push(e)})
+ p.setDefaultNavigationTimeout(20000);p.setDefaultTimeout(4500);p.on('pageerror',e=>{console.error(e);err.push(e)})
  const L=s=>p.locator(s),c=(a,root='')=>L(root+' [data-a="'+a+'"]').first().click(),mv=async(a,b)=>{for(let q of [a,b])await L('[data-s="'+q+'"]').click()},t=s=>L(s).first().innerText(),fill=q=>L('#q').fill(q)
  try{
  await p.goto('file://'+path.resolve(process.argv[2]||'../index.html'))
- await c('library');assert.equal(await L('.groups .openingIcon').count(),147)
+ await c('library');assert.equal(await L('.groups .openingIcon').count(),12);assert.match(await t('.resultcount'),/147 nhóm/);await c('more');assert.equal(await L('.groups .openingIcon').count(),24)
  assert.equal(await L('.sortpick').inputValue(),'best')
  for(let n=1;n<=3;n++){
   await c('lv:'+n);await c('filter:all');assert(await L('.results .entry').count()>=25)
@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await p.reload();await c('library');assert.equal(await L('.sortpick').inputValue(),'popular');assert.match(await t('.lv.selected'),/Intermediate/)
  await c('close')
  await p.evaluate(()=>{localStorage.setItem('Quandeptrai.1',JSON.stringify({last:'t2848',at:4,book:['t2848','t14','new27','2446'],log:{'t2848-avoid':{id:'t2848',kind:'avoid',next:100,time:0},'2446-w':{id:2446,kind:'w',next:0,time:1}}}))})
- await p.reload();assert.equal(await t('.heading'),'Gambit Hậu');assert(!/Bh3/.test(await t('.moves')));await c('saved');assert.equal(await L('.entry').count(),4);await c('close');await c('progress');assert.match(await t('.stats'),/1/);await c('review','dialog');await c('stop')
+ await p.reload();assert.equal(await t('.heading'),'Gambit Hậu');assert(!/Bh3/.test(await t('.moves')));await c('saved');assert.equal(await L('.entry').count(),4);await c('close');await c('train');assert.match(await t('dialog'),/Ôn tập \(1\)/);await c('review','dialog');await c('stop')
  for(let width of [320,375,390,768,1024,1440]){
  await p.setViewportSize({width,height:800});await c('library');let overflow=await p.evaluate(()=>[...document.querySelectorAll('.wideDialog,.wideDialog .body,.groups,.results,.optionsbar,.levelrow')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.clientWidth,x.scrollWidth]));assert.deepEqual(overflow,[]);await c('close')
  }

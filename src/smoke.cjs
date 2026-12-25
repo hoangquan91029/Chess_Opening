@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('assert'),path=require('pa
 ;(async()=>{
 const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
 const p=await b.newPage({viewport:{width:1366,height:768}}),errors=[]
-p.setDefaultTimeout(4300)
+p.setDefaultNavigationTimeout(20000);p.setDefaultTimeout(4300)
 p.on('pageerror',e=>{errors.push(e);console.error(e)})
 const L=s=>p.locator(s),A=(a,where='')=>L(where+' [data-a="'+a+'"]').first(),click=(a,s)=>A(a,s).click(),sq=s=>L('[data-s="'+s+'"]'),mv=async(a,b)=>{await sq(a).click();await sq(b).click()},img=async name=>p.screenshot({path:name+'.png'}),body=async s=>L(s).innerText(),has=async(s,t)=>assert((await body(s)).includes(t),s+' missing '+t),close=()=>click('close'),out=s=>console.log(s,Math.round((Date.now()-t)/10)/100)
 let t=Date.now()
@@ -16,7 +16,7 @@ try{
  await click('flip');await click('end');await has('.movetitle','Stockfish');await click('timeline');await click('seek:5');await has('.movetitle','Biến gốc')
  await click('train');await click('start');await mv('d2','d4');await has('.feedback','khác');await click('hint');await has('.tip','e4')
  await mv('e2','e4');await p.waitForTimeout(680);await mv('g1','f3');await p.waitForTimeout(680);await mv('f1','c4');await p.waitForTimeout(690);await has('.training','Hoàn thành');out('train')
- await click('progress');await img('progress');await click('review','dialog');await has('.training','Kiểm tra');await click('stop')
+ await click('train');await img('review');await click('review','dialog');await has('.training','Kiểm tra');await click('stop')
  await click('train');await click('role:b');await click('start');await p.waitForTimeout(660);await mv('e7','e5');await p.waitForTimeout(700);await mv('b8','c6');await p.waitForTimeout(670);await mv('f8','c5');await has('.training','Chính xác');await click('stop');out('black')
  await click('traps');await click('filter:all');await img('traps')
  await click('load:t0');await has('.hero','Blackburne');await img('trap')

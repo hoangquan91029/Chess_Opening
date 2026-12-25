@@ -34,7 +34,7 @@ if (directory) {
  fs.mkdirSync(path.join(directory,enginePath),{recursive:true})
  const worker = publish(enginePath+path.basename(stockfish)+'.js',fs.readFileSync(stockfish+'.js'))
  publish(enginePath+path.basename(stockfish)+'.wasm',fs.readFileSync(stockfish+'.wasm'))
- web = {worker, ...Object.fromEntries(['fresh','answers','pairs'].map(name => [name,asset(name+'.json','application/json')]))}
+ web = {worker, ...Object.fromEntries(['fresh','answers','pairs','queen-lessons'].map(name => [name,asset(name+'.json','application/json')]))}
 }
 const values = {
  WEB_BUILD:Boolean(directory), WEB_ASSETS:web, TWIC_SAMPLE:require('./fresh.json').sample,
@@ -62,7 +62,7 @@ async function build() {
  const avatar=asset('avatar-small.webp','image/webp')
  const css=font+'\n'+read('style.css')+' .avatar{background-image:url('+cssUrl(avatar)+');background-position:center;background-size:cover}'
  const scripts=directory?'<link rel="stylesheet" href="'+publish('assets/app.'+hash(css)+'.css',css)+'"><script defer src="'+publish('assets/app.'+hash(js)+'.js',js)+'"></script>':'<style>'+css+'</style>'
- const page='<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#222321"><title>QuanDepTrai • Học khai cuộc · 7.2</title><link rel="icon" href="'+avatar+'">'+scripts+'</head><body><header></header><main><div id="crumb"></div><div id="layout"><section id="game"><div id="board" aria-label="Bàn cờ"></div><div id="controls"></div></section><section id="panel"></section></div></main><dialog></dialog><div id="toast" role="status"></div>'+(directory?'':'<script>'+js+'</script>')+'</body></html>'
+ const page='<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#222321"><title>QuanDepTrai • Học khai cuộc · 8.0</title><link rel="icon" href="'+avatar+'">'+scripts+'</head><body><header></header><main><div id="crumb"></div><div id="layout"><section id="game"><div id="board" aria-label="Bàn cờ"></div><div id="controls"></div></section><section id="panel"></section></div></main><dialog></dialog><div id="toast" role="status"></div>'+(directory?'':'<script>'+js+'</script>')+'</body></html>'
  if(directory)publish('index.html',page)
  else fs.writeFileSync('../index.html',page)
 }

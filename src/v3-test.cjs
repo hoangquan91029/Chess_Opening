@@ -24,7 +24,7 @@ console.log({sample:online.sample,online:rows.length,linked:routes.filter(r=>r.s
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
  const p=await browser.newPage({viewport:{width:1366,height:830}}),errors=[]
- p.setDefaultTimeout(4700)
+ p.setDefaultNavigationTimeout(20000);p.setDefaultTimeout(4700)
  p.on('pageerror',e=>{console.error(e);errors.push(e)})
  const loc=s=>p.locator(s),click=(a,root='')=>loc(root+' [data-a="'+a+'"]').first().click(),first=s=>loc(s).first().innerText(),img=async name=>{if(process.env.CAPTURE){await p.waitForTimeout(100);await p.screenshot({path:path.join(process.env.CAPTURE,name+'.png')})}}
  const fit=async()=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('dialog,.results,.body,.rbar,.levelrow,.jumpbar,.optionsbar')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className)),[])

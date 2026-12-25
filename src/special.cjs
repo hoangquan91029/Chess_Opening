@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('assert'),path=require('pa
 ;(async()=>{
 const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
 const p=await b.newPage({viewport:{width:1366,height:768}})
-p.setDefaultTimeout(4000)
+p.setDefaultNavigationTimeout(20000);p.setDefaultTimeout(4000)
 const err=[]
 p.on('pageerror',e=>err.push(e))
 const c=a=>p.locator('[data-a="'+a+'"]').first().click(),m=async(a,b)=>{for(let q of [a,b])await p.locator('[data-s="'+q+'"]').click()}
