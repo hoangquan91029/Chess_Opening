@@ -1,0 +1,5 @@
+node_modules/
+/index.html
+/src/*.png
+!/src/wood.png
+!/src/avatar.png

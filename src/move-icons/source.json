@@ -1,0 +1,54 @@
+{
+  "source": "https://www.chess.com/article/view/chess-com-brand-resources#Classifications",
+  "creator": "Chess.com",
+  "assets": {
+    "brilliant": {
+      "label": "Brilliant move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/php4ena5mpf1bjlf8hccpv.png"
+    },
+    "great": {
+      "label": "Great find move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpobj5vs9pecrl4BZmIPd.png"
+    },
+    "best": {
+      "label": "Best move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpvjtpi9m3qbbgfvXvhZR.png"
+    },
+    "excellent": {
+      "label": "Excellent move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpr0g4j3fddqdabQwH119.png"
+    },
+    "good": {
+      "label": "Good move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phprpbn5fvlm4nv94nJhKZ.png"
+    },
+    "book": {
+      "label": "Book move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpkr7oe5aum6gqbz2W8KY.png"
+    },
+    "forced": {
+      "label": "Forced move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/php0b4b91lpguqu22XeNA3.png"
+    },
+    "inaccuracy": {
+      "label": "Inaccuracy move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpuaotu0b8ovcr9payx0o.png"
+    },
+    "mistake": {
+      "label": "Mistake move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpi81juimlh0mtfh6D5vQ.png"
+    },
+    "blunder": {
+      "label": "Blunder move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phpj69kvm6s0nu2ftFs7LH.png"
+    },
+    "miss": {
+      "label": "Miss move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/phppbq8cu64p8r59HoroLw.png"
+    },
+    "tricky": {
+      "label": "Tricky move icon",
+      "url": "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/Wind/php2hvflcvv4fc5cf7ReWI.png"
+    }
+  }
+}

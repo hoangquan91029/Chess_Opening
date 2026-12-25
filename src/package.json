@@ -1,0 +1,21 @@
+{
+  "name": "quandeptrai",
+  "version": "1.0.0",
+  "description": "QuanDepTrai – Học và luyện khai cuộc",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node verify.cjs && node verify-lessons.cjs && node test-plan.cjs && node verify-transition.cjs && node verify-v5.cjs && node verify-v6.cjs",
+    "test:chrome": "node smoke.cjs && node special.cjs && node academy-test.cjs && node master-test.cjs && node v3-test.cjs && node v4-test.cjs && node v5-test.cjs && node v6-test.cjs && node v7-test.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "chess.js": "^1.4.0",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.96.0",
+    "playwright": "^1.66.1"
+  },
+  "private": true
+}

@@ -1,0 +1,48 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),{Chess}=require('chess.js')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']})
+ const p=await b.newPage({viewport:{width:1366,height:830}}),err=[]
+ p.setDefaultTimeout(4500);p.on('pageerror',e=>{console.error(e);err.push(e)})
+ const L=s=>p.locator(s),c=(a,root='')=>L(root+' [data-a="'+a+'"]').first().click(),mv=async(a,b)=>{for(let q of [a,b])await L('[data-s="'+q+'"]').click()},t=s=>L(s).first().innerText(),fill=q=>L('#q').fill(q)
+ try{
+ await p.goto('file://'+path.resolve(process.argv[2]||'../index.html'))
+ await c('library');assert.equal(await L('.groups .openingIcon').count(),147)
+ assert.equal(await L('.sortpick').inputValue(),'best')
+ for(let n=1;n<=3;n++){
+  await c('lv:'+n);await c('filter:all');assert(await L('.results .entry').count()>=25)
+  assert.equal(await L('.results .entrymeta .g'+n).count(),35)
+ }
+ await c('lv:0');await c('filter:group')
+ await L('.sortpick').selectOption('popular');assert.match(await t('.group'),/Sicilian/)
+ await L('.sortpick').selectOption('best')
+ await L('.group').filter({hasText:'Gambit Hậu'}).first().click()
+ let s=(await L('.entrymain').allTextContents()).slice(0,4).join(' ')
+ console.log(s)
+ assert(/dxc4/.test(s)&&/c6/.test(s)&&/e6/.test(s)&&!/Bh3/.test(s))
+ await c('filter:here');assert.match(await t('.results'),/Lasker/);assert.match(await t('.results'),/Rubinstein/)
+ await c('load:new27');await c('guide');assert.match(await t('.refs'),/ChessHut/);await c('close');await c('alternative')
+ await c('search');await fill('1. d4 d5 2. c4')
+ console.log('Recommended',await L('.branch .san').allTextContents())
+ assert.equal(await t('.branch .san'),'e6')
+ assert(!(await t('.results')).includes('Bh3'))
+ const seq1=await L('.san').allTextContents()
+ await fill('d4 d5 c4');assert.deepEqual(await L('.san').allTextContents(),seq1)
+ await fill('1.c4 e6 2.d4 d5');let list=await L('.san').allTextContents()
+ assert(list.length>2)
+ await fill('1.d4 d5 2.c4 e6');assert.deepEqual(list,await L('.san').allTextContents())
+ let g=new Chess();g.loadPgn('d4 d5 c4');await fill(g.fen());assert.deepEqual(seq1,await L('.san').allTextContents())
+ await L('.results .startpos').click();await mv('e7','e6');assert.match(await t('.training'),/Chính xác/)
+ await c('stop');await c('variants','.tabs');await L('.items .startpos').click();await mv('c7','c6');console.log('Alternative c6',await t('.training'))
+ await c('stop');await c('library');await fill('C50');assert.match(await t('.results'),/C50/)
+ await fill('sicilian najdorf');await L('.results .entrymain').first().click();await c('guide');assert.match(await t('.refs'),/GothamChess/);assert.match(await t('.refs'),/najdorf/i);await c('close')
+ await c('library');await c('lv:2');await L('.sortpick').selectOption('popular')
+ await p.reload();await c('library');assert.equal(await L('.sortpick').inputValue(),'popular');assert.match(await t('.lv.selected'),/Intermediate/)
+ await c('close')
+ await p.evaluate(()=>{localStorage.setItem('Quandeptrai.1',JSON.stringify({last:'t2848',at:4,book:['t2848','t14','new27','2446'],log:{'t2848-avoid':{id:'t2848',kind:'avoid',next:100,time:0},'2446-w':{id:2446,kind:'w',next:0,time:1}}}))})
+ await p.reload();assert.equal(await t('.heading'),'Gambit Hậu');assert(!/Bh3/.test(await t('.moves')));await c('saved');assert.equal(await L('.entry').count(),4);await c('close');await c('progress');assert.match(await t('.stats'),/1/);await c('review','dialog');await c('stop')
+ for(let width of [320,375,390,768,1024,1440]){
+ await p.setViewportSize({width,height:800});await c('library');let overflow=await p.evaluate(()=>[...document.querySelectorAll('.wideDialog,.wideDialog .body,.groups,.results,.optionsbar,.levelrow')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>[x.className,x.clientWidth,x.scrollWidth]));assert.deepEqual(overflow,[]);await c('close')
+ }
+ assert.equal(err.length,0);console.log('PASS: levels, sort, position, quiz, course links, old bookmarks and responsive layout')
+ }catch(e){console.error(e);await p.screenshot({path:'failed.png'});process.exitCode=1}finally{await b.close()}
+})()
